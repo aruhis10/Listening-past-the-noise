@@ -1,0 +1,11 @@
+# data & environments (never commit)
+data/
+.venv/
+.kgl/
+features/
+*.npy
+*.npz
+*.pkl
+*.joblib
+__pycache__/
+.ipynb_checkpoints/
