@@ -6,9 +6,27 @@ sys.path.insert(0, os.path.join(HERE, "..", "sandbox"))
 import kit  # noqa
 
 
+def _load_isolated(agent):
+    """Load an agent's solution.py so that its helper modules (e.g. feats.py) don't collide with
+    same-named helpers of other agents in sys.modules."""
+    adir = os.path.abspath(os.path.join(HERE, "..", agent))
+    before = set(sys.modules)
+    # drop cached helper modules that live in OTHER agent folders
+    for name, m in list(sys.modules.items()):
+        f = getattr(m, "__file__", None) or ""
+        if os.sep + "arena" + os.sep + "agent_" in f and not f.startswith(adir):
+            del sys.modules[name]
+    mod = kit.load_solution(os.path.join(adir, "solution.py"))
+    for name in set(sys.modules) - before:  # forget this agent's helpers by name; mod keeps its refs
+        f = getattr(sys.modules[name], "__file__", None) or ""
+        if f.startswith(adir):
+            del sys.modules[name]
+    return mod
+
+
 class Blend:
     def __init__(self, agents, weights=None, mode="prob"):
-        self.mods = [kit.load_solution(os.path.join(HERE, "..", a, "solution.py")) for a in agents]
+        self.mods = [_load_isolated(a) for a in agents]
         self.w = np.ones(len(agents)) / len(agents) if weights is None else np.asarray(weights, float) / np.sum(weights)
         self.mode = mode
 
