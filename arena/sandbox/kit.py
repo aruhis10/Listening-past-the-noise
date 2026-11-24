@@ -78,6 +78,56 @@ def cv_eval(solution_path, k=5, seed=0, verbose=True):
     return float(np.mean(scores)), scores
 
 
+OOF_DIR = os.path.join(os.path.dirname(SANDBOX), "oof")
+
+
+def prior_weights(labels):
+    """Weights that re-balance verified eval clips to the class mix of the whole train set
+    (verified rows over-represent 7 small classes)."""
+    df = load_train()
+    prior = df.label.value_counts(normalize=True)
+    lab = pd.Series(list(labels))
+    emp = lab.value_counts(normalize=True)
+    return (lab.map(prior) / lab.map(emp)).values
+
+
+def map3_per(y_true_labels, proba):
+    y = np.array([CIDX[l] for l in y_true_labels]); t3 = top3(proba)
+    return sum((t3[:, k] == y) / (k + 1) for k in range(3))
+
+
+def scores(y_true_labels, proba):
+    per = map3_per(y_true_labels, proba); w = prior_weights(y_true_labels)
+    return float(per.mean()), float((per * w).sum() / w.sum())
+
+
+def oof_eval(solution_path, name, k=5, seed=0):
+    """Same folds as cv_eval. Saves OOF probs for all verified sandbox rows to arena/oof/<name>.npy
+    (row order = arena/oof/ids.csv) and prints plain + prior-corrected MAP@3."""
+    os.makedirs(OOF_DIR, exist_ok=True)
+    df = load_train()
+    ver = df[df.checked == 1].reset_index(drop=True)
+    ver[["id", "label"]].to_csv(os.path.join(OOF_DIR, "ids.csv"), index=False)
+    oof = np.zeros((len(ver), 41))
+    skf = StratifiedKFold(k, shuffle=True, random_state=seed)
+    for f, (_, te) in enumerate(skf.split(ver, ver.label)):
+        q = ver.iloc[te]
+        tr = df[~df.id.isin(q.id)].reset_index(drop=True)
+        mod = load_solution(solution_path)
+        t = time.time()
+        mod.fit(tr, AUDIO_DIR, FEAT_DIR)
+        p = np.asarray(mod.predict_proba(list(q.id), AUDIO_DIR, FEAT_DIR), float)
+        oof[te] = p / p.sum(1, keepdims=True)
+        print(f"[{name}] fold {f}: MAP@3={map3(q.label, p):.4f} ({time.time()-t:.0f}s)", flush=True)
+    np.save(os.path.join(OOF_DIR, name + ".npy"), oof)
+    m, mp = scores(ver.label, oof)
+    print(f"[{name}] OOF MAP@3 = {m:.4f} | prior-corrected = {mp:.4f}", flush=True)
+    return m, mp
+
+
 if __name__ == "__main__":
     import sys
-    cv_eval(sys.argv[1], k=int(sys.argv[2]) if len(sys.argv) > 2 else 5)
+    if len(sys.argv) > 2 and not sys.argv[2].isdigit():
+        oof_eval(sys.argv[1], sys.argv[2])
+    else:
+        cv_eval(sys.argv[1], k=int(sys.argv[2]) if len(sys.argv) > 2 else 5)
