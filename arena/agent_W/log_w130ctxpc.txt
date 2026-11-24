@@ -1,0 +1,4 @@
+fold 0 {'lr_log': 0.6935, 'lr_mean': 0.6935, 'knn_log': 0.7318, 'knn_mean': 0.7318}
+fold 1 {'lr_log': 0.6877, 'lr_mean': 0.6897, 'knn_log': 0.728, 'knn_mean': 0.728}
+fold 2 {'lr_log': 0.7605, 'lr_mean': 0.7567, 'knn_log': 0.7701, 'knn_mean': 0.7759}
+fold 3 {'lr_log': 0.7471, 'lr_mean': 0.7471, 'knn_log': 0.7433, 'knn_mean': 0.7433}

@@ -8,3 +8,4 @@
 {"agent": "blend:agent_D+agent_A", "holdout_map3": 0.8306, "ci95": [0.7787, 0.8772], "top1_acc": 0.7634, "runtime_s": 0.0}
 {"agent": "blend:agent_D+agent_B+agent_A", "holdout_map3": 0.8297, "ci95": [0.7796, 0.8754], "top1_acc": 0.7581, "runtime_s": 0.0}
 {"agent": "blend:agent_D+agent_B+agent_A+agent_C", "holdout_map3": 0.8172, "ci95": [0.7652, 0.8629], "top1_acc": 0.7366, "runtime_s": 0.0}
+{"agent": "agent_F", "holdout_map3": 0.8459, "ci95": [0.8029, 0.8889], "top1_acc": 0.7796, "runtime_s": 41.1}

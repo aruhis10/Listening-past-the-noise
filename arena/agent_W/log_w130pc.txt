@@ -1,0 +1,7 @@
+fold 0 {'lr_log': 0.6839, 'lr_mean': 0.6782}
+fold 1 {'lr_log': 0.7471, 'lr_mean': 0.7471}
+fold 2 {'lr_log': 0.7337, 'lr_mean': 0.7529}
+fold 3 {'lr_log': 0.7893, 'lr_mean': 0.7893}
+fold 4 {'lr_log': 0.6512, 'lr_mean': 0.6512}
+w130pc {'win': 130, 'perclip': 1, 'wlr': 0.1, 'wknn': 0.1, 'C': 0.1, 'knn': 0} 357
+{"lr_log": [0.7212, 0.7876], "lr_mean": [0.7239, 0.7876]}

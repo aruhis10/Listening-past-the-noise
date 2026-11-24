@@ -1,0 +1,16 @@
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\mixture\_base.py:275: ConvergenceWarning: Best performing initialization did not converge. Try different init parameters, or increase max_iter, tol, or check for degenerate data.
+  warnings.warn(
+[S] fold 0: MAP@3=0.8180 (390s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\mixture\_base.py:275: ConvergenceWarning: Best performing initialization did not converge. Try different init parameters, or increase max_iter, tol, or check for degenerate data.
+  warnings.warn(
+[S] fold 1: MAP@3=0.7989 (566s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\mixture\_base.py:275: ConvergenceWarning: Best performing initialization did not converge. Try different init parameters, or increase max_iter, tol, or check for degenerate data.
+  warnings.warn(
+[S] fold 2: MAP@3=0.8314 (415s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\mixture\_base.py:275: ConvergenceWarning: Best performing initialization did not converge. Try different init parameters, or increase max_iter, tol, or check for degenerate data.
+  warnings.warn(
+[S] fold 3: MAP@3=0.8314 (479s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\mixture\_base.py:275: ConvergenceWarning: Best performing initialization did not converge. Try different init parameters, or increase max_iter, tol, or check for degenerate data.
+  warnings.warn(
+[S] fold 4: MAP@3=0.7771 (659s)
+[S] OOF MAP@3 = 0.8114 | prior-corrected = 0.8468

@@ -1,0 +1,7 @@
+fold 0 {'lr_log': 0.7337, 'lr_mean': 0.7375, 'knn_log': 0.749, 'knn_mean': 0.7567}
+fold 1 {'lr_log': 0.7395, 'lr_mean': 0.7452, 'knn_log': 0.7261, 'knn_mean': 0.7261}
+fold 2 {'lr_log': 0.7701, 'lr_mean': 0.7739, 'knn_log': 0.7739, 'knn_mean': 0.7759}
+fold 3 {'lr_log': 0.772, 'lr_mean': 0.772, 'knn_log': 0.7318, 'knn_mean': 0.7318}
+fold 4 {'lr_log': 0.6744, 'lr_mean': 0.6744, 'knn_log': 0.6764, 'knn_mean': 0.6764}
+w130ctx {'win': 130, 'clipctx': 1, 'knn': 1} 670
+{"lr_log": [0.7381, 0.792], "lr_mean": [0.7408, 0.7936], "knn_log": [0.7316, 0.7546], "knn_mean": [0.7335, 0.7544]}

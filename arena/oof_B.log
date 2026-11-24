@@ -1,0 +1,6 @@
+[B] fold 0: MAP@3=0.7471 (117s)
+[B] fold 1: MAP@3=0.7548 (129s)
+[B] fold 2: MAP@3=0.8008 (144s)
+[B] fold 3: MAP@3=0.8314 (137s)
+[B] fold 4: MAP@3=0.7287 (262s)
+[B] OOF MAP@3 = 0.7727 | prior-corrected = 0.8436

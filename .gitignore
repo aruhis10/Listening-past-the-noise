@@ -27,3 +27,8 @@ arena/*/*.pkl
 arena/*/*.npy
 arena/*/cache/
 submissions/*.npy
+arena/*/_cache/
+arena/*/cache/
+arena/*/oofx/
+arena/*/base_preds/
+arena/agent_*/*.npz

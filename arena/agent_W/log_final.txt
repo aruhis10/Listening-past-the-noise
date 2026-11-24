@@ -1,0 +1,10 @@
+[W] fold 0: MAP@3=0.7874 (177s)
+[W] fold 1: MAP@3=0.8142 (350s)
+[W] fold 2: MAP@3=0.8448 (557s)
+[W] fold 3: MAP@3=0.8295 (347s)
+[W] fold 4: MAP@3=0.7422 (331s)
+[W] OOF MAP@3 = 0.8038 | prior-corrected = 0.8330
+
+real	29m33.877s
+user	0m0.000s
+sys	0m0.046s
