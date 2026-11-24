@@ -1,0 +1,6 @@
+lrbase k3 w.3 0.7208 21
+lrbase k3 w.3 cw 0.7374 40
+soft boot 0.6 0 None 0.7266 186
+soft boot 0.4 0 0.5 0.7181 234
+soft em 0 0.5 None 0.7223 260
+soft em 0 0.3 0.5 0.7154 292

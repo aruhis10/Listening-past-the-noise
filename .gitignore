@@ -1,0 +1,29 @@
+# Competition data (1.6 GB) - download with: kaggle competitions download project4 -p data
+data/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+
+# Cached features
+*.npy
+*.npz
+*.joblib
+
+# Arena (large generated files)
+arena/sandbox/audio/
+arena/sandbox/features/
+referee/holdout_pool/
+referee/preds/
+.venv/
+arena/*/cache/
+work/
+arena/*/_cache/
+arena/*/*.pkl
+arena/*/*.npy
+arena/*/cache/
+submissions/*.npy
