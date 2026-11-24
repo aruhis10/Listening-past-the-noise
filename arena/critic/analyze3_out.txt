@@ -1,0 +1,15 @@
+v03-F: plain +0.0031 (sd 0.0066) | prior +0.0172 (sd 0.0086)
+F-D: plain +0.0119 (sd 0.0080) | prior +0.0181 (sd 0.0109)
+v03-v02: plain +0.0119 (sd 0.0058) | prior -0.0027 (sd 0.0062)
+S-F: plain -0.0027 (sd 0.0081) | prior +0.0002 (sd 0.0095)
+single-model OOF sd: plain 0.0159
+     mapF  med_dur_all  med_dur_ver
+C35  0.19        16.59         4.13
+C39  0.51         4.68         3.91
+C34  0.55         6.73         3.12
+C32  0.60         4.49        21.24
+C08  0.60         9.87         1.79
+C26  0.62         7.86         9.28
+C29  0.64         6.58         4.97
+C04  0.67         3.65         4.92
+corr(per-class MAP, log median dur): -0.42

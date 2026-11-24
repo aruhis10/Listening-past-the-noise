@@ -1,0 +1,6 @@
+[F_nodur_strong] fold 0: MAP@3=0.8103 (23s)
+[F_nodur_strong] fold 1: MAP@3=0.7854 (27s)
+[F_nodur_strong] fold 2: MAP@3=0.8487 (19s)
+[F_nodur_strong] fold 3: MAP@3=0.8295 (20s)
+[F_nodur_strong] fold 4: MAP@3=0.7984 (21s)
+[F_nodur_strong] OOF MAP@3 = 0.8145 | prior-corrected = 0.8427

@@ -1,0 +1,10 @@
+             size   mean
+b                       
+(0.0, 0.5]    163  0.834
+(0.5, 1.0]    117  0.828
+(1.0, 1.5]     74  0.795
+(1.5, 2.0]     41  0.780
+(2.0, 10.0]    39  0.761
+corr(|z|, MAP) = -0.065
+per-class |mean log-dur verified - noisy| : median 0.47, max 1.64 (C30); classes with gap>0.7 (x2): 10
+overall mean log-dur verified 1.27 vs noisy 1.59
