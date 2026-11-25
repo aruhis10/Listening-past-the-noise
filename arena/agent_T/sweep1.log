@@ -1,0 +1,62 @@
+[ls03] fold 0 13s
+[ls03] fold 1 26s
+[ls03] fold 2 44s
+[ls03] fold 3 61s
+[ls03] fold 4 78s
+[ls03] base   plain 0.8095 trainmix 0.8218 uniform 0.8034
+[ls03] lr0    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls03] knn0   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[ls03] r1     plain 0.8099 trainmix 0.8223 uniform 0.8044
+[ls03] lr1    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls03] knn1   plain 0.7899 trainmix 0.7990 uniform 0.7816
+[ls03] final  plain 0.8099 trainmix 0.8223 uniform 0.8044
+[ls1s2] fold 0 20s
+[ls1s2] fold 1 38s
+[ls1s2] fold 2 57s
+[ls1s2] fold 3 73s
+[ls1s2] fold 4 92s
+[ls1s2] base   plain 0.8095 trainmix 0.8218 uniform 0.8034
+[ls1s2] lr0    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls1s2] knn0   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[ls1s2] r1     plain 0.8072 trainmix 0.8241 uniform 0.8047
+[ls1s2] lr1    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls1s2] knn1   plain 0.7842 trainmix 0.7907 uniform 0.7756
+[ls1s2] final  plain 0.8072 trainmix 0.8241 uniform 0.8047
+[ls1c] fold 0 19s
+[ls1c] fold 1 43s
+[ls1c] fold 2 66s
+[ls1c] fold 3 85s
+[ls1c] fold 4 105s
+[ls1c] base   plain 0.8095 trainmix 0.8218 uniform 0.8034
+[ls1c] lr0    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls1c] knn0   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[ls1c] r1     plain 0.7892 trainmix 0.8157 uniform 0.7914
+[ls1c] lr1    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[ls1c] knn1   plain 0.7688 trainmix 0.7905 uniform 0.7684
+[ls1c] final  plain 0.7892 trainmix 0.8157 uniform 0.7914
+[pl01] fold 0 36s
+[pl01] fold 1 63s
+[pl01] fold 2 88s
+[pl01] fold 3 113s
+[pl01] fold 4 146s
+[pl01] base   plain 0.8095 trainmix 0.8218 uniform 0.8034
+[pl01] lr0    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[pl01] knn0   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[pl01] r1     plain 0.8095 trainmix 0.8197 uniform 0.8017
+[pl01] lr1    plain 0.8003 trainmix 0.8325 uniform 0.8073
+[pl01] knn1   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[pl01] final  plain 0.8095 trainmix 0.8197 uniform 0.8017
+[pl03] fold 0 48s
+[pl03] fold 1 84s
+[pl03] fold 2 117s
+[pl03] fold 3 142s
+[pl03] fold 4 167s
+[pl03] base   plain 0.8095 trainmix 0.8218 uniform 0.8034
+[pl03] lr0    plain 0.7780 trainmix 0.8196 uniform 0.7902
+[pl03] knn0   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[pl03] r1     plain 0.8095 trainmix 0.8180 uniform 0.8008
+[pl03] lr1    plain 0.7953 trainmix 0.8108 uniform 0.7937
+[pl03] knn1   plain 0.7865 trainmix 0.7879 uniform 0.7760
+[pl03] final  plain 0.8095 trainmix 0.8180 uniform 0.8008
+[pl1] fold 0 28s
+[pl1] fold 1 64s
