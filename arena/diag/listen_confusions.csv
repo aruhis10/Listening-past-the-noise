@@ -1,0 +1,46 @@
+true,pred,role,id,dur,path
+C03,C27,WRONG,6c46da79,3.39,arena/sandbox/audio/6c46da79.wav
+C03,C27,WRONG,5289d426,11.39,arena/sandbox/audio/5289d426.wav
+C03,C27,WRONG,f1717866,6.67,arena/sandbox/audio/f1717866.wav
+C03,C27,REF C03,975e10f4,4.05,arena/sandbox/audio/975e10f4.wav
+C03,C27,REF C27,d271de82,5.67,arena/sandbox/audio/d271de82.wav
+C38,C25,WRONG,d01a147c,7.38,arena/sandbox/audio/d01a147c.wav
+C38,C25,WRONG,66cda301,6.16,arena/sandbox/audio/66cda301.wav
+C38,C25,WRONG,d3e9d0db,1.65,arena/sandbox/audio/d3e9d0db.wav
+C38,C25,REF C38,67dfe7a1,28.9,arena/sandbox/audio/67dfe7a1.wav
+C38,C25,REF C25,44566f36,16.17,arena/sandbox/audio/44566f36.wav
+C05,C26,WRONG,6af6575d,8.73,arena/sandbox/audio/6af6575d.wav
+C05,C26,WRONG,d5547d8c,16.33,arena/sandbox/audio/d5547d8c.wav
+C05,C26,WRONG,718b2ae9,9.04,arena/sandbox/audio/718b2ae9.wav
+C05,C26,REF C05,8da9b631,4.64,arena/sandbox/audio/8da9b631.wav
+C05,C26,REF C26,b0a5809e,9.28,arena/sandbox/audio/b0a5809e.wav
+C26,C11,WRONG,728808d4,7.0,arena/sandbox/audio/728808d4.wav
+C26,C11,WRONG,e38b1227,10.52,arena/sandbox/audio/e38b1227.wav
+C26,C11,WRONG,cc698fc4,7.38,arena/sandbox/audio/cc698fc4.wav
+C26,C11,REF C26,b0a5809e,9.28,arena/sandbox/audio/b0a5809e.wav
+C26,C11,REF C11,f74a489f,5.78,arena/sandbox/audio/f74a489f.wav
+C08,C16,WRONG,13522c77,1.04,arena/sandbox/audio/13522c77.wav
+C08,C16,WRONG,5cdf4071,0.6,arena/sandbox/audio/5cdf4071.wav
+C08,C16,WRONG,59b49780,9.77,arena/sandbox/audio/59b49780.wav
+C08,C16,REF C08,a0c090c1,6.99,arena/sandbox/audio/a0c090c1.wav
+C08,C16,REF C16,a72e10ad,0.9,arena/sandbox/audio/a72e10ad.wav
+C03,C09,WRONG,9f2b1b0c,4.67,arena/sandbox/audio/9f2b1b0c.wav
+C03,C09,WRONG,5e1ca6b8,1.28,arena/sandbox/audio/5e1ca6b8.wav
+C03,C09,REF C03,975e10f4,4.05,arena/sandbox/audio/975e10f4.wav
+C03,C09,REF C09,0d181d7a,0.43,arena/sandbox/audio/0d181d7a.wav
+C03,C18,WRONG,a4af28d6,0.93,arena/sandbox/audio/a4af28d6.wav
+C03,C18,WRONG,d678d745,1.78,arena/sandbox/audio/d678d745.wav
+C03,C18,REF C03,975e10f4,4.05,arena/sandbox/audio/975e10f4.wav
+C03,C18,REF C18,fe2d5423,1.55,arena/sandbox/audio/fe2d5423.wav
+C02,C38,WRONG,8164b61f,7.17,arena/sandbox/audio/8164b61f.wav
+C02,C38,WRONG,18f361aa,7.21,arena/sandbox/audio/18f361aa.wav
+C02,C38,REF C02,72796c09,10.66,arena/sandbox/audio/72796c09.wav
+C02,C38,REF C38,67dfe7a1,28.9,arena/sandbox/audio/67dfe7a1.wav
+C09,C01,WRONG,b59e434c,1.49,arena/sandbox/audio/b59e434c.wav
+C09,C01,WRONG,bf098f41,1.28,arena/sandbox/audio/bf098f41.wav
+C09,C01,REF C09,0d181d7a,0.43,arena/sandbox/audio/0d181d7a.wav
+C09,C01,REF C01,60877b1f,2.72,arena/sandbox/audio/60877b1f.wav
+C36,C10,WRONG,bb2759e8,5.6,arena/sandbox/audio/bb2759e8.wav
+C36,C10,WRONG,039a3592,10.45,arena/sandbox/audio/039a3592.wav
+C36,C10,REF C36,76e3bc4d,7.84,arena/sandbox/audio/76e3bc4d.wav
+C36,C10,REF C10,1a9323d6,3.33,arena/sandbox/audio/1a9323d6.wav

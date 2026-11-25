@@ -34,3 +34,5 @@ arena/*/base_preds/
 arena/agent_*/*.npz
 arena/prep/sandbox_trim/
 referee/holdout_pool/features_trim/
+arena/prep/sandbox_pcen/
+work/
