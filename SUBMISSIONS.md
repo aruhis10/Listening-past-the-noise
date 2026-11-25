@@ -1,0 +1,13 @@
+# Kaggle submission log
+
+CV = MAP@3 on the 434 verified sandbox clips, out-of-fold (plain / prior-corrected), or on the 186-clip holdout where stated.
+
+| # | Git tag | Date | Author | Model / change | CV MAP@3 | Public LB |
+|---|---|---|---|---|---|---|
+| 1 | `sub-v01-2026-11-24` | 2026-11-24 | aruhis10 | Blend of agent D (LDA-kNN + LogReg) and agent B (BoAW + Fisher vector LogReg) | holdout 0.831 | 0.84247 |
+| 2 | `sub-v02-2026-11-25` | 2026-11-25 | aruhis10 | Log-blend D .31 / B .47 / A .22 | 0.806 / 0.867 | 0.84774 |
+| 3 | `sub-v03-2026-11-25` | 2026-11-25 | aruhis10 | Log-blend B .33 / A .11 / F .56 | 0.817 / 0.864, holdout 0.832 | **0.84774** |
+| 4 | `sub-v04-2026-11-25` | 2026-11-25 | aruhis10 | Level-2 stacker over B/A/F + prior shift | 0.832 / 0.862 | 0.84317 |
+| 5 | `sub-v05-2026-11-25` | 2026-11-25 | aruhis10 | v03 with F on silence-trimmed, repeat-padded audio | 0.830 / 0.872, holdout 0.8315 | 0.84423 |
+
+The baseline (`submissions/sub_v00_baseline_logreg.csv`, CV 0.69–0.73) was never submitted.

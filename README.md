@@ -15,9 +15,19 @@ Background documents:
 | [`ARENA_RESULTS.md`](ARENA_RESULTS.md) | Every model we tried, scored on a fixed offline protocol, plus what helped and what hurt |
 | [`arena/critic/CRITIQUE.md`](arena/critic/CRITIQUE.md) | Independent review of the pipeline |
 
+## Team
+
+| Member | GitHub | Role |
+|---|---|---|
+| Aruhi (representative) | @aruhis10 | TBD |
+| TBD | TBD | TBD |
+| TBD | TBD | TBD |
+
+TA: Parth (`krinew`)
+
 ## Submitted versions
 
-Every Kaggle submission has a git tag (`git tag -n9` prints the details). The commands to rebuild each file are in "Reproduce" below.
+Every Kaggle submission has a git tag (`git tag -n9` prints the details) and a row in [`SUBMISSIONS.md`](SUBMISSIONS.md). The commands to rebuild each file are in "Reproduce" below.
 
 | Version / tag | Model | Offline MAP@3 (verified out-of-fold) | Public LB |
 |---|---|---|---|
