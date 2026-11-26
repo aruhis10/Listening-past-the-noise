@@ -29,10 +29,16 @@ class LDAkNN(ClassifierMixin, BaseEstimator):
     competition's allowed list.
     """
 
-    def __init__(self, n_neighbors: int = 40, shrinkage: float = 0.2, temp: float = 10.0):
+    def __init__(self, n_neighbors: int = 40, shrinkage: float = 0.2, temp: float = 10.0,
+                 lda_weights: str = "sample"):
         self.n_neighbors = n_neighbors
         self.shrinkage = shrinkage
         self.temp = temp
+        self.lda_weights = lda_weights  # "sample" or "uniform" (LDA ignores row weights)
+
+    def _lw(self, w):
+        """Row weights for fitting the LDA (votes/seeds always use the sample weights)."""
+        return np.ones_like(w) if self.lda_weights == "uniform" else w
 
     def _lda(self, X, idx, w, c):
         """Weighted shrinkage LDA projection (d, c-1)."""
@@ -63,7 +69,7 @@ class LDAkNN(ClassifierMixin, BaseEstimator):
         w = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight, float)
         self.classes_ = np.unique(y)
         idx = np.searchsorted(self.classes_, y)
-        self._fit_proj(X, idx, w, len(self.classes_))
+        self._fit_proj(X, idx, self._lw(w), len(self.classes_))
         self.z_ = self._embed(X)
         self.idx_, self.w_ = idx, w
         return self
@@ -90,16 +96,30 @@ class LDAProp(LDAkNN):
     """
 
     def __init__(self, n_neighbors: int = 15, shrinkage: float = 0.2, temp: float = 10.0,
-                 alpha: float = 0.9, n_iter: int = 30):
-        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp)
+                 alpha: float = 0.9, n_iter: int = 30, self_train: int = 0,
+                 pseudo_frac: float = 0.5, pseudo_w: float = 1.0, pseudo_balanced: bool = True,
+                 lda_weights: str = "sample"):
+        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
+                         lda_weights=lda_weights)
         self.alpha = alpha
         self.n_iter = n_iter
+        self.self_train = self_train
+        self.pseudo_frac = pseudo_frac
+        self.pseudo_w = pseudo_w
+        self.pseudo_balanced = pseudo_balanced
 
-    def predict_proba_joint(self, X_list):
+    def fit(self, X, y, sample_weight=None):
+        super().fit(X, y, sample_weight)
+        if self.self_train:  # kept to refit the embedding with pseudo-labelled queries
+            self.X_ = np.asarray(X, dtype=np.float32)
+        return self
+
+    def _propagate(self, zq, seeds=None):
+        """Label spreading over train + query nodes. seeds: optional
+        (query_row_index, class_index, weight) arrays for pseudo-labelled queries."""
         from scipy import sparse
         from sklearn.neighbors import NearestNeighbors
 
-        zq = [self._embed(X) for X in X_list]
         z_all = np.vstack([self.z_] + zq)
         n_tr, n = len(self.z_), len(z_all)
         k = min(self.n_neighbors + 1, n)
@@ -113,6 +133,9 @@ class LDAProp(LDAkNN):
         c = len(self.classes_)
         Y = np.zeros((n, c))
         np.add.at(Y, (np.arange(n_tr), self.idx_), self.w_)
+        if seeds is not None:
+            qi, ci, wi = seeds
+            np.add.at(Y, (n_tr + qi, ci), wi)
         Fm = Y.copy()
         for _ in range(self.n_iter):
             Fm = self.alpha * (S @ Fm) + (1 - self.alpha) * Y
@@ -124,6 +147,34 @@ class LDAProp(LDAkNN):
             start += len(z)
         return out
 
+    def _pseudo_select(self, P):
+        """Most confident query rows; per predicted class if pseudo_balanced."""
+        conf, lab = P.max(1), P.argmax(1)
+        if not self.pseudo_balanced:
+            return np.flatnonzero(conf >= np.quantile(conf, 1 - self.pseudo_frac)), lab
+        per_class = max(1, int(round(self.pseudo_frac * len(P) / P.shape[1])))
+        sel = []
+        for k in range(P.shape[1]):
+            rows = np.flatnonzero(lab == k)
+            sel.extend(rows[np.argsort(-conf[rows])[:per_class]])
+        return np.array(sorted(sel), dtype=int), lab
+
+    def predict_proba_joint(self, X_list):
+        X_list = [np.asarray(X, dtype=float) for X in X_list]
+        out = self._propagate([self._embed(X) for X in X_list])
+        for _ in range(self.self_train):
+            # Transductive self-training: no query labels are used, only predictions.
+            sel, lab = self._pseudo_select(np.vstack(out))
+            Q = np.vstack(X_list)[sel]
+            Xa = np.vstack([self.X_, Q])
+            ia = np.concatenate([self.idx_, lab[sel]])
+            wa = np.concatenate([self._lw(self.w_), np.full(len(sel), self.pseudo_w)])
+            self._fit_proj(Xa, ia, wa, len(self.classes_))
+            self.z_ = self._embed(self.X_)
+            out = self._propagate([self._embed(X) for X in X_list],
+                                  seeds=(sel, lab[sel], np.full(len(sel), self.pseudo_w)))
+        return out
+
 
 class LDAProp2(LDAProp):
     """Multi-view label propagation: one weighted LDA per feature view, each
@@ -132,9 +183,13 @@ class LDAProp2(LDAProp):
     starts (int) or a tuple of view boundaries, e.g. (1108, 3668) for 3 views."""
 
     def __init__(self, split=0, n_neighbors: int = 25, shrinkage: float = 0.2,
-                 temp: float = 10.0, alpha: float = 0.5, n_iter: int = 30):
+                 temp: float = 10.0, alpha: float = 0.5, n_iter: int = 30, self_train: int = 0,
+                 pseudo_frac: float = 0.5, pseudo_w: float = 1.0, pseudo_balanced: bool = True,
+                 lda_weights: str = "sample"):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
-                         alpha=alpha, n_iter=n_iter)
+                         alpha=alpha, n_iter=n_iter, self_train=self_train,
+                         pseudo_frac=pseudo_frac, pseudo_w=pseudo_w,
+                         pseudo_balanced=pseudo_balanced, lda_weights=lda_weights)
         self.split = split
 
     def _bounds(self, d):
@@ -159,8 +214,9 @@ class LDAkNN2(LDAkNN):
     """Two-view weighted LDA -> cosine kNN (same embedding as LDAProp2)."""
 
     def __init__(self, split=0, n_neighbors: int = 40, shrinkage: float = 0.2,
-                 temp: float = 20.0):
-        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp)
+                 temp: float = 20.0, lda_weights: str = "sample"):
+        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
+                         lda_weights=lda_weights)
         self.split = split
 
     _bounds = LDAProp2._bounds

@@ -1,6 +1,45 @@
 # Medhansh's pipeline for ML Project 4 ("Listening Past the Noise")
 
-## Final candidate: `final/final_top5_uniform_bal0.5.csv`
+## Submissions
+
+| Tag | File | Public LB |
+|---|---|---|
+| `sub-v10-2026-11-26` | `final/final_top5_uniform_bal0.5.csv` (four-view propagation, top-5 average) | **0.87025** |
+| (next) | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | not yet submitted |
+
+## Update: `final_top8` (decoupled seeds + trimmed-audio view)
+
+Three changes on top of `final_top5`, each measured with the same CV:
+
+1. **Decoupled LDA and seed weights** (`lda_weights=uniform`, `--strategy classrel`).
+   - Every row counts equally when fitting the LDA, since noisy rows still describe the
+     classes' sound.
+   - Propagation seeds are weighted by class label precision.
+   - Four views: 0.873 → 0.878 uniform MAP@3. Six views: 0.868 → 0.880.
+2. **Fifth and sixth views: the team's F features on silence-trimmed audio**, split into its
+   clip block and its frame blocks. These come from the team's `arena/prep/featurize_trim.py`
+   via `tools/team_features.py`. They help together with decoupling or self-training.
+3. **Leak-free transductive self-training** (`self_train=1`).
+   - The most confident validation and test predictions (50%, balanced per class) refit the
+     LDA views and become extra seeds.
+   - No query labels are used.
+   - Gains are small: +0.0015 to +0.011 depending on the model.
+
+Rejected: Fisher vectors on the team's frames as an extra view (0.868, worse), finer view
+splits, sharper seed weights (precision²), and stacking or GBDTs (see below).
+
+`final_top8` is an equal-weight average of the 8 best variants.
+
+| Measure | Score |
+|---|---|
+| Uniform MAP@3, in-sample | 0.8825 |
+| Uniform MAP@3, nested 10×2 estimate of the top-8 procedure | **0.8795 ± 0.003** |
+| Plain MAP@3 | 0.8715 |
+| Team's 186-clip holdout | 0.884 |
+
+The same estimate for `final_top5` was 0.872, and it scored 0.87025 on the public LB.
+
+## Previous candidate: `final/final_top5_uniform_bal0.5.csv`
 
 The final model is an equal-weight average of five **four-view label-propagation** models,
 with predictions submitted under a uniform prior and partial Sinkhorn class balancing
