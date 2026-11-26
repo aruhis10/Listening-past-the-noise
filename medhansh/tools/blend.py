@@ -15,6 +15,10 @@ from p4.ensemble import evaluate, finalize  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--tags", nargs="+", required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--objective", default=None,
+                help="comma list of evaluations to optimise, e.g. uniform (default: from the runs)")
+ap.add_argument("--nested", type=int, default=0,
+                help="repeats of a 2-fold nested check of the blend procedure (0 = off)")
 a = ap.parse_args()
 
 arts = [joblib.load(f"artifacts/{t}.joblib") for t in a.tags]
@@ -27,9 +31,28 @@ for t, art in zip(a.tags, arts):
 oof = {f"{t}:{m}": art["oof"][m] for t, art in zip(a.tags, arts) for m in art["oof"]}
 tst = {f"{t}:{m}": art["tst"][m] for t, art in zip(a.tags, arts) for m in art["tst"]}
 yc, evals, keys = ref["y_checked"], ref["evals"], ref["objective"]
+if a.objective:
+    keys = tuple(a.objective.split(","))
 for k, v in oof.items():
     s = evaluate(v, yc, evals)
     print(f"  {k:32s} " + " ".join(f"{n}={x:.4f}" for n, x in s.items()))
+if a.nested:  # honest estimate: fit blend weights on one half, score the other
+    from sklearn.model_selection import StratifiedKFold
+
+    from p4.ensemble import blend as _blend, greedy_ensemble
+    from p4.metrics import map_at_k
+    cnt = np.bincount(yc, minlength=len(ref["classes"])).astype(float)
+    scores = []
+    for seed in range(a.nested):
+        for fit_idx, ev_idx in StratifiedKFold(2, shuffle=True, random_state=seed).split(yc, yc):
+            sub_evals = {k: (None if w is None else w[fit_idx], pr) for k, (w, pr) in evals.items()}
+            wts = greedy_ensemble({k: v[fit_idx] for k, v in oof.items()}, yc[fit_idx], sub_evals, keys)
+            p = _blend({k: v[ev_idx] for k, v in oof.items()}, wts)
+            scores.append(map_at_k(yc[ev_idx], p, w=1.0 / cnt[yc[ev_idx]]))
+    best_single = max(oof, key=lambda k: map_at_k(yc, oof[k], w=1.0 / cnt[yc]))
+    print(f"NESTED uniform MAP@3 of the blend procedure: {np.mean(scores):.4f} "
+          f"(+/- {np.std(scores) / np.sqrt(len(scores)):.4f}); best single model in-sample: "
+          f"{best_single} {map_at_k(yc, oof[best_single], w=1.0 / cnt[yc]):.4f}")
 priors = dict(ref["variant_priors"])
 for art in arts[1:]:  # keep an EM mix estimate if any run has one
     priors.update({k: v for k, v in art["variant_priors"].items() if k not in priors})

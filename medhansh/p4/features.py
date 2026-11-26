@@ -192,6 +192,37 @@ def extract_all(paths: list[str], n_jobs: int = -1):
     return X, frames
 
 
+def fisher_vectors(frames_list, k: int = 32, seed: int = 0, fit_frames=None,
+                   max_frames: int = 200_000) -> np.ndarray:
+    """Improved Fisher vectors (mean and variance gradients of a diagonal GMM over
+    standardised frames), with power and L2 normalisation. The GMM is fitted on
+    `fit_frames` (default: all of frames_list), without labels."""
+    src = fit_frames if fit_frames is not None else frames_list
+    F = np.vstack([f for f in src if len(f)])
+    rng = np.random.default_rng(seed)
+    if len(F) > max_frames:
+        F = F[rng.choice(len(F), max_frames, replace=False)]
+    mu, sd = F.mean(0), F.std(0) + 1e-6
+    gmm = GaussianMixture(k, covariance_type="diag", random_state=seed, max_iter=200,
+                          reg_covar=1e-4).fit((F - mu) / sd)
+    w, m, s = gmm.weights_, gmm.means_, np.sqrt(gmm.covariances_)
+    d = F.shape[1]
+    out = np.zeros((len(frames_list), 2 * k * d), np.float32)
+    for i, f in enumerate(frames_list):
+        if not len(f):
+            continue
+        x = (f - mu) / sd
+        g = gmm.predict_proba(x)                              # (T, k)
+        z = (x[:, None, :] - m[None]) / s[None]               # (T, k, d)
+        t = len(x)
+        u = np.einsum("tk,tkd->kd", g, z) / (t * np.sqrt(w))[:, None]
+        v = np.einsum("tk,tkd->kd", g, z ** 2 - 1) / (t * np.sqrt(2 * w))[:, None]
+        fv = np.concatenate([u.ravel(), v.ravel()])
+        fv = np.sign(fv) * np.sqrt(np.abs(fv))
+        out[i] = fv / (np.linalg.norm(fv) + 1e-12)
+    return out
+
+
 class FrameCodebook:
     """k-means histogram + mean GMM posterior over standardised frames."""
 

@@ -36,7 +36,9 @@ from p4.metrics import map_at_k  # noqa: E402
 from p4.models import ALL_MODELS, fit_predict  # noqa: E402
 from p4.priors import reweight  # noqa: E402
 
-OBJECTIVE = ("uniform", "trainmix")
+# The test set looks class-balanced (tools/test_prior.py), so models are chosen on
+# the uniform (class-balanced) MAP@3 and submitted with a uniform prior.
+OBJECTIVE = ("uniform",)
 
 
 def parse_args():
@@ -61,6 +63,10 @@ def parse_args():
                     help=">0: scale unchecked rows by (odds they look like checked/test clips)**power")
     ap.add_argument("--cleaner", default="logreg")
     ap.add_argument("--no-bof", action="store_true", help="skip bag-of-frames features")
+    ap.add_argument("--fv", type=int, default=0,
+                    help="append Fisher vectors from a GMM with this many components (0 = off)")
+    ap.add_argument("--fv-only", action="store_true",
+                    help="use the Fisher vectors (+ bag-of-frames) instead of the clip features")
     ap.add_argument("--pseudo-from", default=None,
                     help="tag of an earlier run whose confident test predictions are "
                          "added as training rows (self-training)")
@@ -165,6 +171,23 @@ def main():
             joblib.dump((btr, bte), bof_file)
         Xtr = np.hstack([Xtr, btr])
         Xte = np.hstack([Xte, bte])
+    if a.fv:
+        fv_file = f"cache/{key}_fv{a.fv}_{F.FEATURE_VERSION}_s{a.seed}.joblib"
+        if os.path.exists(fv_file):
+            ftr, fte = joblib.load(fv_file)
+        else:
+            t = time.time()
+            fv = F.fisher_vectors(fr_tr + fr_te, k=a.fv, seed=a.seed, fit_frames=fr_tr)
+            ftr, fte = fv[: len(fr_tr)], fv[len(fr_tr):]
+            joblib.dump((ftr, fte), fv_file)
+            print(f"[features] Fisher vectors K={a.fv}: {ftr.shape[1]} dims in {time.time() - t:.0f}s")
+        if a.fv_only:
+            nb = 0 if a.no_bof else btr.shape[1]
+            Xtr = np.hstack([Xtr[:, Xtr.shape[1] - nb:], ftr])
+            Xte = np.hstack([Xte[:, Xte.shape[1] - nb:], fte])
+        else:
+            Xtr = np.hstack([Xtr, ftr])
+            Xte = np.hstack([Xte, fte])
     print(f"[features] dims={Xtr.shape[1]}")
 
     Xc, yc = Xtr[checked], y_all[checked]
@@ -264,7 +287,7 @@ def main():
                em_init=a.em_init if a.strategy == "em" else "", models=a.models,
                cleaner=a.cleaner, domain_power=a.domain_power, folds=folds,
                w_checked=a.w_checked,
-               w_unchecked=a.w_unchecked, bof=not a.no_bof,
+               w_unchecked=a.w_unchecked, bof=not a.no_bof, fv=a.fv, fv_only=a.fv_only,
                pseudo_from=a.pseudo_from or "", n_pseudo=len(yp), fast=a.fast,
                objective=round(res["objective"], 5),
                **{f"map_{k}": round(v, 5) for k, v in res["scores"].items()},

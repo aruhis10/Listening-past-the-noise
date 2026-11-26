@@ -36,6 +36,27 @@ def fit_temperature(p: np.ndarray, y: np.ndarray) -> float:
     return float(res.x)
 
 
+def sinkhorn_scale(p: np.ndarray, target=None, n_iter: int = 200) -> np.ndarray:
+    """Per-class scale s such that normalize(p * s) has column sums `target`
+    (default: equal shares) - Sinkhorn-Knopp with rows kept as distributions."""
+    n, c = p.shape
+    target = np.full(c, n / c) if target is None else np.asarray(target) * n / np.sum(target)
+    q = normalize(p)
+    s = np.ones(c)
+    for _ in range(n_iter):
+        f = target / q.sum(0)
+        s *= f
+        q = q * f
+        q = q / q.sum(1, keepdims=True)
+    return s / np.exp(np.log(s).mean())
+
+
+def sinkhorn_balance(p: np.ndarray, target=None, strength: float = 1.0) -> np.ndarray:
+    """Transductive class balancing: normalize(p * s**strength); strength 1 makes
+    every class receive the same predicted mass, 0 leaves p unchanged."""
+    return normalize(p * sinkhorn_scale(p, target) ** strength)
+
+
 def saerens_em(p: np.ndarray, prior_train: np.ndarray, n_iter: int = 500,
                tol: float = 1e-8, alpha: float = 1.0):
     """Estimate the class prior of an unlabelled set and adjust its posteriors.

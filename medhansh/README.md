@@ -32,6 +32,48 @@ be blended with the team's models.
 
    Models are chosen on the mean of uniform and trainmix.
 
+## Key finding: the test set looks class-balanced
+
+`tools/test_prior.py` compares the test set's mean predicted class distribution
+with what the model would produce under each candidate class mix. It is calibrated
+on the checked out-of-fold rows, whose mix is known.
+
+| If the test mix were… | L1 to the actual estimate | Correlation |
+|---|---|---|
+| **uniform** | **0.24** | **0.48–0.52** |
+| training label mix | 0.34 | 0.28–0.31 |
+| checked mix | 0.37–0.38 | 0.14–0.17 |
+
+The estimated share of the 7 rare classes in the test set is 0.171, exactly the uniform
+value. They make up 45% of the checked set and 8% of the training labels.
+
+So:
+
+- **Models are selected on the class-balanced (`uniform`) MAP@3**, with checked rows
+  weighted by 1/count.
+- **Test predictions use a uniform prior.** On balanced rows that is worth +0.011 over the
+  training-mix prior and +0.015 over the checked-mix prior. The checked-mix prior is what
+  models trained mostly on checked clips effectively use.
+- **Optional Sinkhorn class balancing** (`tools/make_submissions.py`):
+  - +0.012 if the test is exactly balanced, +0.003 if its class counts are random draws
+    from a uniform mix.
+  - −0.02 if it is clearly unbalanced (`tools/balance_check.py`).
+  - `tools/balance_evidence.py` does not settle which case applies, so strength 0.5 is the hedge.
+
+## Honest blend estimate
+
+The greedy blend overfits the 620 checked clips when scored in-sample.
+`tools/nested_select.py` fits on one half and scores the other (5 × 2 repeats):
+
+| Procedure | Nested uniform MAP@3 |
+|---|---|
+| single best model | 0.820 |
+| equal average of top-3/5/8 | 0.829–0.830 |
+| **greedy blend** | **0.836 ± 0.006** |
+
+The full-data greedy blend (`blend_u10`) is therefore expected around 0.84 uniform MAP@3.
+Its in-sample 0.854, and 0.874 on the team's 186-clip holdout, are optimistic.
+
 ## Results so far (5-fold CV on the 620 checked clips, MAP@3)
 
 | Run | Strategy | Models | Plain | Uniform | Trainmix |
@@ -42,7 +84,19 @@ be blended with the team's models.
 | `emchk_lin` | EM soft labels (init: verified-only model) | LogReg + LDA-kNN | 0.779 | 0.775 | 0.806 |
 | `classrel_lin` | class-precision weights | LogReg + LDA-kNN | 0.813 | 0.823 | 0.832 |
 | `classrel_prop` | class-precision weights | LDA label propagation (alpha 0.5) | 0.821 | 0.826 | 0.833 |
-| `blend4` | blend of 4 runs above | — | 0.820 | 0.831 | 0.842 |
+| `prop_sweep` | class-precision weights | propagation, alpha 0.5, k=25 | 0.822 | 0.830 | 0.836 |
+| `noisy_mix` | all rows, weight 1 | propagation (k=25) + LDA-kNN (temp 20) + LogReg (C 0.02) | 0.834 | 0.840 | 0.845 |
+| `classrel_dom` | class precision + covariate-shift weights | same three | 0.807 | 0.821 | 0.822 |
+| `blend_u10` | greedy blend of 10 runs (uniform objective) | — | 0.843 | 0.854* | 0.854* |
+
+\* in-sample; see the honest estimate above.
+
+On the team's 186-clip referee holdout (plain MAP@3, same rows as the team's holdout column):
+propagation alone scores 0.851–0.855, and `blend_u10` 0.874 in-sample. The team's best is
+v06 at 0.853, then F at 0.846 and v07 at 0.844 (`tools/compare_holdout.py`).
+
+Tree models were slow and weak on these features: ExtraTrees reached 0.708 on the first fold,
+and LightGBM with 41 classes was stopped. Covariate-shift weighting hurt.
 
 Takeaways:
 
