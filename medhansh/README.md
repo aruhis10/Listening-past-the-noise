@@ -1,5 +1,52 @@
 # Medhansh's pipeline for ML Project 4 ("Listening Past the Noise")
 
+## Final candidate: `final/final_top5_uniform_bal0.5.csv`
+
+The final model is an equal-weight average of five **four-view label-propagation** models,
+with predictions submitted under a uniform prior and partial Sinkhorn class balancing
+(strength 0.5).
+
+**Model:**
+- **Four views**, each with its own weighted LDA:
+  1. our clip features plus bag-of-frames (1,108)
+  2. Fisher vectors (2,560)
+  3. the team's clip statistics (590)
+  4. the team's frame blocks D/MOD/MF40/TEMP/HP (616)
+- **Graph:** the four embeddings are L2-normalised and concatenated, giving a cosine kNN
+  graph (k = 25) over train, validation and test clips.
+- **Propagation:** label propagation with alpha 0.5.
+- **Seeds:** all labels at full weight; one of the five members uses class-precision weights.
+
+**Scores** (MAP@3 on the 620 checked clips; uniform = class-balanced):
+
+| | Uniform | Plain | Team holdout (186) |
+|---|---|---|---|
+| Four-view propagation, single model | 0.873 | 0.867 | — |
+| `final_top5` in-sample | 0.874 | 0.870 | 0.866 |
+| `final_top5`, honest nested estimate (top-5 procedure) | **0.872** | — | — |
+
+Our features alone scored 0.830; the team's best (v06) scores 0.853 on the same holdout.
+
+**Balancing:** strength 0.5 adds +0.007/+0.008 if the test set is balanced, and +0.003 if it
+is mildly unbalanced (`tools/balance_check.py`). The `final/` folder also holds the
+unbalanced (`bal0`) and fully balanced (`bal1`) variants.
+
+**Rebuild:**
+
+```powershell
+# from medhansh/, with ..\data and the team features (see tools/team_features.py)
+.venv\Scripts\python.exe -I run.py --data ..\data --strategy noisy --fv 32 --extra cache\teamF.joblib --extra-mode append --models "ldaprop2.v4,ldaprop2.v4a7" --param 'ldaprop2.v4:split=(1108,3668,4258)' --param 'ldaprop2.v4a7:split=(1108,3668,4258)' --param ldaprop2.v4a7:alpha=0.7 --tag multiview_noisy
+.venv\Scripts\python.exe -I run.py --data ..\data --strategy noisy --fv 32 --extra cache\teamF.joblib --extra-mode append --models "ldaprop2.fvsplit,ldaprop2.v4k35" --param 'ldaprop2.fvsplit:split=(1108,2388,3668,4258)' --param 'ldaprop2.v4k35:split=(1108,3668,4258)' --param ldaprop2.v4k35:n_neighbors=35 --tag multiview_sweep
+.venv\Scripts\python.exe -I run.py --data ..\data --strategy classrel --w-checked 1 --fv 32 --extra cache\teamF.joblib --extra-mode append --models ldaprop2.v4 --param 'ldaprop2.v4:split=(1108,3668,4258)' --tag multiview_classrel
+.venv\Scripts\python.exe -I tools\blend.py --tags multiview_noisy multiview_sweep multiview_classrel --objective uniform --out final_top5 --equal multiview_noisy:ldaprop2.v4 multiview_noisy:ldaprop2.v4a7 multiview_sweep:ldaprop2.v4k35 multiview_sweep:ldaprop2.fvsplit multiview_classrel:ldaprop2.v4
+.venv\Scripts\python.exe -I tools\make_submissions.py --tag final_top5 --data ..\data --strengths 0 0.5 1
+```
+
+**Weakest classes** (`results/final_top5_per_class.csv`): C34 0.48, C26 0.50, C39 0.60, C04 0.63
+and C08 0.63.
+
+**Top confusions:** C05→C11, C26→C19, C37→C17, C38→C20 and C08→C16.
+
 This is a self-contained pipeline that lives next to the team's `arena/`. It uses its
 own features and CV protocol, so its predictions are a second, independent view that can
 be blended with the team's models.
@@ -52,7 +99,10 @@ concatenated input:
 |---|---|---|---|
 | `noisy_mix` | ours | propagation (k=25) | 0.830 |
 | `teamF_noisy` | team F | propagation (k=25) | 0.833 |
-| **`twoview_noisy`** | **ours + team F (two views)** | **two-view propagation (k=25)** | **0.842** |
+| `twoview_noisy` | ours + team F (two views) | two-view propagation (k=25) | 0.842 |
+| `threeview_noisy` | ours \| Fisher vectors \| team F | three-view propagation | 0.862 |
+| **`multiview_noisy`** | **ours \| Fisher vectors \| team clip stats \| team frame blocks** | **four-view propagation** | **0.873** |
+| `multiview_sweep` | five or six views (finer splits) | multi-view propagation | 0.857–0.869 |
 | `noisy_mix` | ours | LogReg C 0.02 | 0.801 |
 | `noisy_fv` | ours + Fisher vectors | LogReg C 0.02 | 0.819 |
 | `classrel_fv_lr` | ours + Fisher vectors, class-precision weights | LogReg C 0.05 | 0.829 |

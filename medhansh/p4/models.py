@@ -126,39 +126,44 @@ class LDAProp(LDAkNN):
 
 
 class LDAProp2(LDAProp):
-    """Two-view label propagation: one weighted LDA per feature view (columns
-    [:split] and [split:]), each embedding L2-normalised, concatenated, so the
-    graph's cosine similarity is the average of the two views' similarities."""
+    """Multi-view label propagation: one weighted LDA per feature view, each
+    embedding L2-normalised and concatenated, so the graph's cosine similarity is
+    the average of the views' similarities. `split` is the column where view 2
+    starts (int) or a tuple of view boundaries, e.g. (1108, 3668) for 3 views."""
 
-    def __init__(self, split: int = 0, n_neighbors: int = 25, shrinkage: float = 0.2,
+    def __init__(self, split=0, n_neighbors: int = 25, shrinkage: float = 0.2,
                  temp: float = 10.0, alpha: float = 0.5, n_iter: int = 30):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
                          alpha=alpha, n_iter=n_iter)
         self.split = split
 
+    def _bounds(self, d):
+        s = (self.split,) if np.isscalar(self.split) else tuple(self.split)
+        return [0, *s, d]
+
     def _fit_proj(self, X, idx, w, c):
-        s = self.split
-        self.proj_a_ = self._lda(X[:, :s], idx, w, c)
-        self.proj_b_ = self._lda(X[:, s:], idx, w, c)
+        b = self._bounds(X.shape[1])
+        self.projs_ = [self._lda(X[:, lo:hi], idx, w, c) for lo, hi in zip(b[:-1], b[1:])]
 
     def _embed(self, X):
         X = np.asarray(X, dtype=float)
-        s = self.split
-        za = X[:, :s] @ self.proj_a_
-        zb = X[:, s:] @ self.proj_b_
-        za /= np.linalg.norm(za, axis=1, keepdims=True) + 1e-12
-        zb /= np.linalg.norm(zb, axis=1, keepdims=True) + 1e-12
-        return np.hstack([za, zb]) / np.sqrt(2.0)
+        b = self._bounds(X.shape[1])
+        zs = []
+        for (lo, hi), P in zip(zip(b[:-1], b[1:]), self.projs_):
+            z = X[:, lo:hi] @ P
+            zs.append(z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-12))
+        return np.hstack(zs) / np.sqrt(len(zs))
 
 
 class LDAkNN2(LDAkNN):
     """Two-view weighted LDA -> cosine kNN (same embedding as LDAProp2)."""
 
-    def __init__(self, split: int = 0, n_neighbors: int = 40, shrinkage: float = 0.2,
+    def __init__(self, split=0, n_neighbors: int = 40, shrinkage: float = 0.2,
                  temp: float = 20.0):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp)
         self.split = split
 
+    _bounds = LDAProp2._bounds
     _fit_proj = LDAProp2._fit_proj
     _embed = LDAProp2._embed
 

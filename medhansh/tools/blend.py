@@ -19,6 +19,8 @@ ap.add_argument("--objective", default=None,
                 help="comma list of evaluations to optimise, e.g. uniform (default: from the runs)")
 ap.add_argument("--nested", type=int, default=0,
                 help="repeats of a 2-fold nested check of the blend procedure (0 = off)")
+ap.add_argument("--equal", nargs="+", default=None,
+                help="use an equal-weight average of these tag:model keys instead of greedy")
 a = ap.parse_args()
 
 arts = [joblib.load(f"artifacts/{t}.joblib") for t in a.tags]
@@ -56,6 +58,11 @@ if a.nested:  # honest estimate: fit blend weights on one half, score the other
 priors = dict(ref["variant_priors"])
 for art in arts[1:]:  # keep an EM mix estimate if any run has one
     priors.update({k: v for k, v in art["variant_priors"].items() if k not in priors})
+if a.equal:  # equal weights on the listed models (keeps finalize's greedy out of it)
+    missing = [k for k in a.equal if k not in oof]
+    assert not missing, f"unknown models: {missing}"
+    oof = {"equal": sum(oof[k] for k in a.equal) / len(a.equal)}
+    tst = {"equal": sum(tst[k] for k in a.equal) / len(a.equal)}
 res = finalize(oof, tst, yc, ref["classes"], evals, keys, priors,
                ref["test_ids"], ref["id_col"], a.out)
 joblib.dump(dict(oof={a.out: res["ens_oof"]}, tst={a.out: res["variants"]["uniform"]},
