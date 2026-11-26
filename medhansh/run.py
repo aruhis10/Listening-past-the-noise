@@ -84,6 +84,12 @@ def parse_args():
     ap.add_argument("--features-only", action="store_true", help="build the feature cache and stop")
     ap.add_argument("--param", action="append", default=[],
                     help="model parameter, e.g. ldaknn.k80:n_neighbors=80 (repeatable)")
+    ap.add_argument("--holdout-csv", default=None,
+                    help="CSV with an 'id' column of checked clips to hold out entirely; reports "
+                         "their MAP@3 for the 5-fold average vs a full-data refit")
+    ap.add_argument("--full-only", action="store_true",
+                    help="skip CV: refit every model on ALL checked + unchecked rows, predict "
+                         "the test set, and add it as 'tst_full' to the existing artifact <tag>")
     return ap.parse_args()
 
 
@@ -206,8 +212,16 @@ def main():
             Xtr, Xte = np.hstack([Xtr, *etr]), np.hstack([Xte, *ete])
     print(f"[features] dims={Xtr.shape[1]}")
 
+    Xh, yh = np.zeros((0, Xtr.shape[1])), np.zeros(0, int)
+    if a.holdout_csv:  # checked clips removed from everything except final scoring
+        hold_ids = set(pd.read_csv(a.holdout_csv, dtype=str)["id"])
+        hmask = train[tid].astype(str).isin(hold_ids).values & checked
+        Xh, yh = Xtr[hmask], y_all[hmask]
+        checked = checked & ~hmask
+        print(f"[holdout] {hmask.sum()} checked clips held out")
+    unchecked = train["checked"].astype(int).values == 0  # holdout clips are in neither set
     Xc, yc = Xtr[checked], y_all[checked]
-    Xu, ou = Xtr[~checked], y_all[~checked]
+    Xu, ou = Xtr[unchecked], y_all[unchecked]
     evals, trainmix = make_evals(yc, y_all, c)
 
     # Optional self-training rows from an earlier run's confident test predictions.
@@ -233,11 +247,31 @@ def main():
               f"weights p5={np.percentile(dw, 5):.2f} p50={np.median(dw):.2f} p95={np.percentile(dw, 95):.2f}")
         cfg["u_scale"] = dw
 
+    uniform = np.full(c, 1.0 / c)
+    if a.full_only:  # final model: all 620 checked clips as training data / seeds
+        art_path = f"artifacts/{tag}.joblib"
+        art = joblib.load(art_path)
+        Xf, yf, wf, _ = build_training_rows(Xc, yc, Xu, ou, c, a.strategy, cfg, seed=a.seed + 99)
+        if len(yp):
+            Xf, yf = np.vstack([Xf, Xp]), np.concatenate([yf, yp])
+            wf = np.concatenate([wf, np.full(len(yp), a.w_pseudo)])
+        art["tst_full"] = {}
+        for m in models:
+            (pt,), prior = fit_predict(m, Xf, yf, wf, [Xte], c, seed=a.seed + 99,
+                                       fast=a.fast, params=params.get(m))
+            art["tst_full"][m] = reweight(pt, prior, uniform)
+            agree = (art["tst_full"][m].argmax(1) == art["tst"][m].argmax(1)).mean()
+            print(f"[full fit] {m}: top-1 agreement with the 5-fold average {agree:.3f} "
+                  f"({time.time() - t0:.0f}s)", flush=True)
+        joblib.dump(art, art_path)
+        print(f"[full fit] added tst_full to {art_path}")
+        return
+
     folds = min(a.folds, int(np.bincount(yc, minlength=c).min()))
     skf = StratifiedKFold(folds, shuffle=True, random_state=a.seed)
-    uniform = np.full(c, 1.0 / c)
     oof = {m: np.zeros((len(yc), c)) for m in models}
     tst = {m: np.zeros((len(Xte), c)) for m in models}
+    hold_cv = {m: np.zeros((len(yh), c)) for m in models}
     infos = []
 
     for f, (tr, va) in enumerate(skf.split(Xc, yc)):
@@ -251,13 +285,31 @@ def main():
         brief = {k: (round(v, 4) if isinstance(v, float) else "...") for k, v in info.items()}
         print(f"[fold {f}] rows={len(yf)} {brief}  ({time.time() - t0:.0f}s)", flush=True)
         for m in models:
-            (pv, pt), prior = fit_predict(m, Xf, yf, wf, [Xc[va], Xte], c,
-                                          seed=a.seed + f, fast=a.fast,
-                                          params=params.get(m))
-            oof[m][va] = reweight(pv, prior, uniform)
-            tst[m] += reweight(pt, prior, uniform) / folds
+            queries = [Xc[va], Xte] + ([Xh] if len(yh) else [])
+            outs, prior = fit_predict(m, Xf, yf, wf, queries, c, seed=a.seed + f,
+                                      fast=a.fast, params=params.get(m))
+            oof[m][va] = reweight(outs[0], prior, uniform)
+            tst[m] += reweight(outs[1], prior, uniform) / folds
+            if len(yh):
+                hold_cv[m] += reweight(outs[2], prior, uniform) / folds
             print(f"  {m:7s} plain MAP@3={map_at_k(yc[va], oof[m][va]):.4f}  "
                   f"({time.time() - t0:.0f}s)", flush=True)
+
+    if len(yh):  # held-out clips: 5-fold average vs one full-data refit
+        Xf, yf, wf, _ = build_training_rows(Xc, yc, Xu, ou, c, a.strategy, cfg, seed=a.seed + 99)
+        hw = 1.0 / np.bincount(yh, minlength=c)[yh]
+        full = {}
+        for m in models:
+            (pt, ph), prior = fit_predict(m, Xf, yf, wf, [Xte, Xh], c, seed=a.seed + 99,
+                                          fast=a.fast, params=params.get(m))
+            full[m] = reweight(ph, prior, uniform)
+        for name, preds in (("5-fold average", hold_cv), ("full-data refit", full)):
+            avg = sum(preds.values()) / len(preds)
+            print(f"[holdout] {name:16s} " + " ".join(
+                f"{m}: plain={map_at_k(yh, p):.4f} balanced={map_at_k(yh, p, w=hw):.4f}"
+                for m, p in preds.items())
+                + f" | mean of models: plain={map_at_k(yh, avg):.4f} "
+                  f"balanced={map_at_k(yh, avg, w=hw):.4f}")
 
     scores = {m: evaluate(oof[m], yc, evals) for m in models}
 

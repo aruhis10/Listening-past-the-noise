@@ -11,6 +11,32 @@ The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (�
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
 set, decides the final ranking.
 
+## Round 3: ideas tested after sub-v11 (none beat `final_top8`)
+
+All results use the same 5-fold CV on the checked clips. Class-balanced MAP@3 is compared with
+the six-view decoupled model at 0.8823, or the four-view one at 0.8775.
+
+| Idea | Result | Verdict |
+|---|---|---|
+| Kernel Fisher discriminant (RBF Nyström + LDA per view) | too slow to finish (~4 min per fold per model); fold 0 0.837 | not usable in time |
+| Constant-Q spectrum + pitch view (`p4/features_cqt.py`, 367 dims) | 4 views + CQT 0.868; 6 views + CQT 0.875 | hurts |
+| Graph-based seed cleaning (neighbour agreement) | 0.866 | hurts |
+| One kNN graph per view, averaged | 0.871 / 0.876 (k=15) alone; ensemble with the base 0.8855 | adds only diversity |
+| LogReg prior on every node | 0.863 (mu 0.5), 0.853 (mu 2) | hurts |
+| Merged pool, nested top-8 | 0.8791 vs 0.8795 for `final_top8` | no gain |
+
+Diagnostics:
+
+- **Clip length is not the bottleneck.** Checked and test clips have the same duration mix
+  (median 3.8 s; 23% vs 22% over 8 s). Clips under 1.5 s score 0.897 and over 12 s score 0.848.
+- **Learning curve** (6-view model): 3-fold 0.8799, 5-fold 0.8823, 10-fold 0.8891.
+- **A full-data refit is not reliably better than the 5-fold average.** On the team's 186
+  holdout clips, with models trained on the other 434: 6-view 0.8828 → 0.8814, 4-view
+  0.8608 → 0.8679. The full fit agrees with the 5-fold average on 98% of top-1 test labels.
+- **Paired bootstrap, `final_top8` vs `final_top5`** on the checked out-of-fold clips: +0.0088
+  (95% CI −0.0006..+0.0185), P(better) 0.97. The two disagree on only 6.8% of clips, so their
+  public LB gap (−0.0007) is within noise.
+
 ## Update: `final_top8` (decoupled seeds + trimmed-audio view)
 
 Three changes on top of `final_top5`, each measured with the same CV:

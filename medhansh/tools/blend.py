@@ -21,6 +21,9 @@ ap.add_argument("--nested", type=int, default=0,
                 help="repeats of a 2-fold nested check of the blend procedure (0 = off)")
 ap.add_argument("--equal", nargs="+", default=None,
                 help="use an equal-weight average of these tag:model keys instead of greedy")
+ap.add_argument("--test-source", default="cv", choices=["cv", "full"],
+                help="test predictions from the 5-fold models (cv) or the full-data refit "
+                     "(full; needs run.py --full-only first)")
 a = ap.parse_args()
 
 arts = [joblib.load(f"artifacts/{t}.joblib") for t in a.tags]
@@ -31,7 +34,8 @@ for t, art in zip(a.tags, arts):
     assert np.array_equal(art["test_ids"], ref["test_ids"]), f"{t}: test ids differ"
 
 oof = {f"{t}:{m}": art["oof"][m] for t, art in zip(a.tags, arts) for m in art["oof"]}
-tst = {f"{t}:{m}": art["tst"][m] for t, art in zip(a.tags, arts) for m in art["tst"]}
+src = "tst_full" if a.test_source == "full" else "tst"
+tst = {f"{t}:{m}": art[src][m] for t, art in zip(a.tags, arts) for m in art.get(src, {})}
 yc, evals, keys = ref["y_checked"], ref["evals"], ref["objective"]
 if a.objective:
     keys = tuple(a.objective.split(","))

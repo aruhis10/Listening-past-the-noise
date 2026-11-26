@@ -112,27 +112,64 @@ class LDAProp(LDAkNN):
         super().fit(X, y, sample_weight)
         if self.self_train:  # kept to refit the embedding with pseudo-labelled queries
             self.X_ = np.asarray(X, dtype=np.float32)
+        if getattr(self, "prior_mu", 0) > 0:  # supervised prior for every node
+            self.prior_model_ = LogisticRegression(C=self.prior_C, max_iter=3000).fit(
+                np.asarray(X, dtype=float), self.idx_, sample_weight=self.w_)
+            self.prior_tr_ = self._prior(X)
         return self
+
+    def _prior(self, X):
+        P = np.zeros((len(X), len(self.classes_)))
+        P[:, self.prior_model_.classes_] = self.prior_model_.predict_proba(np.asarray(X, dtype=float))
+        return P
 
     def _propagate(self, zq, seeds=None):
         """Label spreading over train + query nodes. seeds: optional
-        (query_row_index, class_index, weight) arrays for pseudo-labelled queries."""
+        (query_row_index, class_index, weight) arrays for pseudo-labelled queries.
+        With graph_clean > 0, noisy (non-maximal-weight) training seeds are first
+        re-weighted by how much their graph neighbours support their label."""
+        if getattr(self, "graph_clean", 0):
+            out, nb = self._propagate_once(zq, seeds, self.w_, return_neighbour=True)
+            w = self.w_.copy()
+            noisy = w < w.max() - 1e-9
+            q = nb[: len(self.w_)]
+            agree = q[np.arange(len(w)), self.idx_] / (q.max(1) + 1e-12)
+            w[noisy] *= agree[noisy] ** self.graph_clean
+            return self._propagate_once(zq, seeds, w)
+        return self._propagate_once(zq, seeds, self.w_)
+
+    def _knn_graph(self, z):
         from scipy import sparse
         from sklearn.neighbors import NearestNeighbors
 
-        z_all = np.vstack([self.z_] + zq)
-        n_tr, n = len(self.z_), len(z_all)
+        n = len(z)
         k = min(self.n_neighbors + 1, n)
-        dist, ind = NearestNeighbors(n_neighbors=k, metric="cosine").fit(z_all).kneighbors(z_all)
+        dist, ind = NearestNeighbors(n_neighbors=k, metric="cosine").fit(z).kneighbors(z)
         wts = np.exp(self.temp * (-dist[:, 1:]))          # sim - 1 = -cosine distance
         rows = np.repeat(np.arange(n), k - 1)
         W = sparse.csr_matrix((wts.ravel(), (rows, ind[:, 1:].ravel())), shape=(n, n))
-        W = (W + W.T) * 0.5
+        return (W + W.T) * 0.5
+
+    def _propagate_once(self, zq, seeds, seed_w, return_neighbour=False):
+        from scipy import sparse
+
+        z_all = np.vstack([self.z_] + zq)
+        n_tr, n = len(self.z_), len(z_all)
+        n_views = len(getattr(self, "projs_", [None]))
+        if getattr(self, "graph_mode", "concat") == "avg" and n_views > 1:
+            # One kNN graph per view (its own neighbours), averaged.
+            blocks = np.array_split(z_all, n_views, axis=1)
+            W = sum(self._knn_graph(b / (np.linalg.norm(b, axis=1, keepdims=True) + 1e-12))
+                    for b in blocks) / n_views
+        else:
+            W = self._knn_graph(z_all)
         dinv = 1.0 / np.sqrt(np.asarray(W.sum(1)).ravel() + 1e-12)
         S = sparse.diags(dinv) @ W @ sparse.diags(dinv)
         c = len(self.classes_)
         Y = np.zeros((n, c))
-        np.add.at(Y, (np.arange(n_tr), self.idx_), self.w_)
+        np.add.at(Y, (np.arange(n_tr), self.idx_), seed_w)
+        if getattr(self, "prior_mu", 0) > 0 and getattr(self, "_qprior", None) is not None:
+            Y += self.prior_mu * np.vstack([self.prior_tr_] + self._qprior)
         if seeds is not None:
             qi, ci, wi = seeds
             np.add.at(Y, (n_tr + qi, ci), wi)
@@ -145,6 +182,8 @@ class LDAProp(LDAkNN):
             p += 1e-3 * p.sum(1, keepdims=True) / c + 1e-12
             out.append(p / p.sum(1, keepdims=True))
             start += len(z)
+        if return_neighbour:  # mass arriving from neighbours only (no own seed)
+            return out, np.clip(np.asarray(S @ Fm), 0, None)
         return out
 
     def _pseudo_select(self, P):
@@ -161,6 +200,8 @@ class LDAProp(LDAkNN):
 
     def predict_proba_joint(self, X_list):
         X_list = [np.asarray(X, dtype=float) for X in X_list]
+        self._qprior = ([self._prior(X) for X in X_list]
+                        if getattr(self, "prior_mu", 0) > 0 else None)
         out = self._propagate([self._embed(X) for X in X_list])
         for _ in range(self.self_train):
             # Transductive self-training: no query labels are used, only predictions.
@@ -185,27 +226,57 @@ class LDAProp2(LDAProp):
     def __init__(self, split=0, n_neighbors: int = 25, shrinkage: float = 0.2,
                  temp: float = 10.0, alpha: float = 0.5, n_iter: int = 30, self_train: int = 0,
                  pseudo_frac: float = 0.5, pseudo_w: float = 1.0, pseudo_balanced: bool = True,
-                 lda_weights: str = "sample"):
+                 lda_weights: str = "sample", kernel_dim: int = 0, kernel_gamma: float = 0.5,
+                 kernel_views=None, graph_clean: float = 0.0, graph_mode: str = "concat",
+                 prior_mu: float = 0.0, prior_C: float = 0.02):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
                          alpha=alpha, n_iter=n_iter, self_train=self_train,
                          pseudo_frac=pseudo_frac, pseudo_w=pseudo_w,
                          pseudo_balanced=pseudo_balanced, lda_weights=lda_weights)
         self.split = split
+        self.graph_clean = graph_clean  # exponent of neighbour agreement (0 = off)
+        self.graph_mode = graph_mode    # "concat": one kNN on all views; "avg": per-view kNN averaged
+        self.prior_mu = prior_mu        # >0: every node also seeded with a LogReg prior
+        self.prior_C = prior_C
+        # Kernel Fisher discriminant (approx.): RBF Nystroem map per view, then LDA.
+        self.kernel_dim = kernel_dim
+        self.kernel_gamma = kernel_gamma      # gamma = kernel_gamma / view_dim
+        self.kernel_views = kernel_views      # None = all views, else tuple of view indices
 
     def _bounds(self, d):
         s = (self.split,) if np.isscalar(self.split) else tuple(self.split)
         return [0, *s, d]
 
+    def _use_kernel(self, v):
+        if not getattr(self, "kernel_dim", 0):
+            return False
+        kv = getattr(self, "kernel_views", None)
+        return kv is None or v in (kv if not np.isscalar(kv) else (kv,))
+
     def _fit_proj(self, X, idx, w, c):
+        from sklearn.kernel_approximation import Nystroem
+
         b = self._bounds(X.shape[1])
-        self.projs_ = [self._lda(X[:, lo:hi], idx, w, c) for lo, hi in zip(b[:-1], b[1:])]
+        self.projs_, self.maps_ = [], []
+        for v, (lo, hi) in enumerate(zip(b[:-1], b[1:])):
+            Xv = X[:, lo:hi]
+            ny = None
+            if self._use_kernel(v):
+                ny = Nystroem(kernel="rbf", gamma=self.kernel_gamma / (hi - lo),
+                              n_components=min(self.kernel_dim, len(Xv)),
+                              random_state=v).fit(Xv)
+                Xv = ny.transform(Xv)
+            self.maps_.append(ny)
+            self.projs_.append(self._lda(Xv, idx, w, c))
 
     def _embed(self, X):
         X = np.asarray(X, dtype=float)
         b = self._bounds(X.shape[1])
+        maps = getattr(self, "maps_", [None] * len(self.projs_))
         zs = []
-        for (lo, hi), P in zip(zip(b[:-1], b[1:]), self.projs_):
-            z = X[:, lo:hi] @ P
+        for (lo, hi), P, ny in zip(zip(b[:-1], b[1:]), self.projs_, maps):
+            Xv = X[:, lo:hi] if ny is None else ny.transform(X[:, lo:hi])
+            z = Xv @ P
             zs.append(z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-12))
         return np.hstack(zs) / np.sqrt(len(zs))
 
@@ -220,6 +291,7 @@ class LDAkNN2(LDAkNN):
         self.split = split
 
     _bounds = LDAProp2._bounds
+    _use_kernel = LDAProp2._use_kernel
     _fit_proj = LDAProp2._fit_proj
     _embed = LDAProp2._embed
 
