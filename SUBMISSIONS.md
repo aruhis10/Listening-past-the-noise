@@ -9,6 +9,7 @@ CV = MAP@3 on the 434 verified sandbox clips, out-of-fold (plain / prior-correct
 | 3 | `sub-v03-2026-11-25` | 2026-11-25 | aruhis10 | Log-blend B .33 / A .11 / F .56 | 0.817 / 0.864, holdout 0.832 | **0.84774** |
 | 4 | `sub-v04-2026-11-25` | 2026-11-25 | aruhis10 | Level-2 stacker over B/A/F + prior shift | 0.832 / 0.862 | 0.84317 |
 | 5 | `sub-v05-2026-11-25` | 2026-11-25 | aruhis10 | v03 with F on silence-trimmed, repeat-padded audio | 0.830 / 0.872, holdout 0.8315 | 0.84423 |
-| 6 | `sub-v06-2026-11-26` | 2026-11-26 | aruhis10 | Equal log-blend of B, A, D, F, F_trim, F_pcen (no tuned weights) | nested 0.830 / 0.868, holdout 0.853 | (pending) |
+| 6 | `sub-v06-2026-11-26` | 2026-11-26 | aruhis10 | Equal log-blend of B, A, D, F, F_trim, F_pcen (no tuned weights) | nested 0.830 / 0.868, holdout 0.853 | 0.8433 |
+| 7 | `sub-v07-2026-11-26` | 2026-11-26 | aruhis10 | Transductive graph label propagation over train+test (LDA kNN graph, reliability-weighted noisy seeds, LogReg prior) | 0.822 / 0.860, holdout 0.844 | (pending) |
 
 The baseline (`submissions/sub_v00_baseline_logreg.csv`, CV 0.69–0.73) was never submitted.

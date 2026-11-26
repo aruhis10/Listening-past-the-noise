@@ -1,0 +1,11 @@
+    [emT] est. noise rate on unverified 0.043, mean diag(T) 0.927
+[F_emT] fold 0: MAP@3=0.8027 (148s)
+    [emT] est. noise rate on unverified 0.045, mean diag(T) 0.923
+[F_emT] fold 1: MAP@3=0.8027 (82s)
+    [emT] est. noise rate on unverified 0.044, mean diag(T) 0.926
+[F_emT] fold 2: MAP@3=0.8372 (53s)
+    [emT] est. noise rate on unverified 0.045, mean diag(T) 0.924
+[F_emT] fold 3: MAP@3=0.8295 (59s)
+    [emT] est. noise rate on unverified 0.040, mean diag(T) 0.930
+[F_emT] fold 4: MAP@3=0.8101 (259s)
+[F_emT] OOF MAP@3 = 0.8164 | prior-corrected = 0.8390
