@@ -21,7 +21,12 @@ XS = np.clip((XALL - XALL.mean(0)) / (XALL.std(0) + 1e-9), -6, 6).astype(np.floa
 _X2 = np.load(os.path.join(HERE, "_X2_all.npy"))
 XS2 = np.clip((_X2 - _X2.mean(0)) / (_X2.std(0) + 1e-9), -6, 6).astype(np.float32); del _X2
 VIEWS = {"F": XS, "C": XS2}
-def view(name): return np.hstack([VIEWS[v] for v in name]) if len(name) > 1 else VIEWS[name]
+_EXTRA = {"T": "_XT_all.npy", "P": "_XP_all.npy", "V": "_XV_all.npy"}
+def _std(A): return np.clip((A - A.mean(0)) / (A.std(0) + 1e-9), -6, 6).astype(np.float32)
+def view(name):
+    for v in name:
+        if v not in VIEWS: VIEWS[v] = _std(np.load(os.path.join(HERE, _EXTRA[v])))
+    return np.hstack([VIEWS[v] for v in name]) if len(name) > 1 else VIEWS[name]
 YALL = np.full(len(IDS), -1); YALL[:NTR] = TRAIN.label.map(kit.CIDX).values
 CHK = np.zeros(len(IDS), bool); CHK[:NTR] = TRAIN.checked.values == 1
 

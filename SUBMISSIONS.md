@@ -11,6 +11,7 @@ CV = MAP@3 on the 434 verified sandbox clips, out-of-fold (plain / prior-correct
 | 5 | `sub-v05-2026-11-25` | 2026-11-25 | aruhis10 | v03 with F on silence-trimmed, repeat-padded audio | 0.830 / 0.872, holdout 0.8315 | 0.84423 |
 | 6 | `sub-v06-2026-11-26` | 2026-11-26 | aruhis10 | Equal log-blend of B, A, D, F, F_trim, F_pcen (no tuned weights) | nested 0.830 / 0.868, holdout 0.853 | 0.8433 |
 | 7 | `sub-v07-2026-11-26` | 2026-11-26 | aruhis10 | Transductive graph label propagation over train+test (LDA kNN graph, reliability-weighted noisy seeds, LogReg prior) | 0.822 / 0.860, holdout 0.844 | 0.84915 |
-| 8 | `sub-v08-2026-11-26` | 2026-11-26 | aruhis10 | v07 graph with two feature views (F blocks + clean friend-style stats), one LDA kNN graph per view, averaged | 0.830 / 0.874, holdout 0.855 | (pending) |
+| 8 | `sub-v08-2026-11-26` | 2026-11-26 | aruhis10 | v07 graph with two feature views (F blocks + clean friend-style stats), one LDA kNN graph per view, averaged | 0.830 / 0.874, holdout 0.855 | 0.85689 |
+| 9 | `sub-v09-2026-11-26` | 2026-11-26 | aruhis10 | Graph with three views (F blocks + clean stats + F blocks on trimmed audio) | 0.836 / 0.875, holdout 0.858 | (pending) |
 
 The baseline (`submissions/sub_v00_baseline_logreg.csv`, CV 0.69–0.73) was never submitted.
