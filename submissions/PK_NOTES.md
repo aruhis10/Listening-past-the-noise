@@ -74,3 +74,19 @@ In the member blend, F+C+T+L gives a nested gain of +0.0016 vs +0.0041 with v09,
 Within the same class, muffled clips score higher than full-band ones (weighted gap −0.09 over 26 classes).
 Being muffled is largely a property of the class (C32 10/10, C26 10/10, C12 9/10, C07 9/10 checked clips muffled), so bandwidth is
 a useful cue, and band-limiting throws it away. The real weak spot is a handful of hard classes (e.g. C26 0.65, C04 0.63).
+
+## pk06: pk04 + pair specialists (`src/pair_specialists.py`) — current best
+
+For the most-confused class pairs, a binary LogReg on F + C features (checked clips plus unchecked clips of the two classes at weight 0.1, C=0.01, balanced)
+re-splits the pair's probability on clips whose top 2 is exactly that pair: p_a' = (p_a+p_b)·((1−λ)·p_a/(p_a+p_b) + λ·q_a).
+Fully nested: in each outer fold, the pairs, the number of pairs P and λ come from inner 4-fold CV on the training folds only.
+
+| | uniform MAP@3 (620 checked, outer folds) |
+|---|---|
+| pk04 base | 0.8772 |
+| pk04 + specialists | 0.8788, **+0.0015**; per fold 0, 0, 0, +0.0061, +0.0015 (never worse) |
+
+Full-data choice: P=15, λ=0.5. Pairs: C05/C11, C08/C38, C19/C26, C14/C38, C05/C26, C03/C27, C17/C37, C20/C38, C08/C16, C02/C39,
+C10/C36, C13/C39, C23/C38, C15/C35, C28/C39. Test top-1 changed vs pk04: 1.1%.
+Note: the pk04 base here uses its full-data blend weights (in-sample, 0.8772). The honest pk04 gain over final_top5 is still the
+nested +0.0041, so pk06 is about +0.005–0.006 over final_top5.
