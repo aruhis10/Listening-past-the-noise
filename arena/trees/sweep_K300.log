@@ -1,0 +1,22 @@
+fold 0: kept 300 (1 derived); EM mean w_unv 0.938, rho mean 0.07
+  fold 0 done 125s | ET_flat 0.707 ET_em 0.642 ET_em_bal 0.715 LGB_em_100 0.732 LGB_em_200 0.749 LGB_em_400 0.755 LGB_em_700 0.762 LGB_flat_400 0.785
+fold 1: kept 300 (1 derived); EM mean w_unv 0.938, rho mean 0.07
+  fold 1 done 94s | ET_flat 0.701 ET_em 0.680 ET_em_bal 0.766 LGB_em_100 0.707 LGB_em_200 0.730 LGB_em_400 0.738 LGB_em_700 0.757 LGB_flat_400 0.761
+fold 2: kept 300 (1 derived); EM mean w_unv 0.939, rho mean 0.07
+  fold 2 done 94s | ET_flat 0.724 ET_em 0.695 ET_em_bal 0.745 LGB_em_100 0.730 LGB_em_200 0.741 LGB_em_400 0.755 LGB_em_700 0.766 LGB_flat_400 0.762
+fold 3: kept 300 (4 derived); EM mean w_unv 0.938, rho mean 0.07
+  fold 3 done 109s | ET_flat 0.726 ET_em 0.655 ET_em_bal 0.736 LGB_em_100 0.736 LGB_em_200 0.764 LGB_em_400 0.768 LGB_em_700 0.774 LGB_flat_400 0.776
+fold 4: kept 300 (1 derived); EM mean w_unv 0.938, rho mean 0.07
+  fold 4 done 95s | ET_flat 0.690 ET_em 0.638 ET_em_bal 0.692 LGB_em_100 0.672 LGB_em_200 0.696 LGB_em_400 0.717 LGB_em_700 0.723 LGB_flat_400 0.715
+
+=== OOF MAP@3, K=300 (plain / prior-corrected) ===
+ET_flat        0.7097 / 0.8115
+ET_em          0.6621 / 0.8145
+ET_em_bal      0.7308 / 0.8244
+LGB_em_100     0.7154 / 0.8253
+LGB_em_200     0.7362 / 0.8379
+LGB_em_400     0.7465 / 0.8423
+LGB_em_700     0.7565 / 0.8525
+LGB_flat_400   0.7600 / 0.8342
+avg ET_em+LGB_em_700: 0.7431 / 0.8411
+avg ET_em_bal+LGB_em_700: 0.7561 / 0.8470
