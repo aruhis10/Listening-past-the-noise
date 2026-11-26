@@ -31,3 +31,17 @@ The rebuilt test top-1 matches the submitted CSV on 95.0% of clips. The graph OO
 
 `sub_pk03_top5graph_lin0.45_bal0.5.csv` uses Sinkhorn balance at 0.5, as final_top5 does. Top-1 changed vs the submitted final_top5: 6.2%.
 The honest expected gain is small (about +0.002 to +0.008) and within public-LB noise.
+
+## pk04: member-level greedy blend (`src/fit_blend_members.py`)
+
+The pool is the 5 final_top5 members plus the v09 graph, all on identical folds. Caruana greedy selection (linear, objective uniform MAP@3).
+Selection is nested: it runs on 4 folds and is scored on the 5th.
+
+| | uniform MAP@3 |
+|---|---|
+| final_top5 average | 0.8678 |
+| **nested member blend** | **0.8718 (+0.0041)**; per fold −0.0025, +0.0071, +0.0056, +0.0107, −0.0005 |
+| full-data weights | noisy_v4 .167, sweep_fvsplit .333, classrel_v4 .167, graph .333 (in-sample 0.8772) |
+
+Test: Sinkhorn 0.5, then an anchor of +0.05 × [1, .45, .25] toward the submitted final_top5 ranks (this breaks only near-ties).
+Top-1 changed vs submitted final_top5: 4.6%.
