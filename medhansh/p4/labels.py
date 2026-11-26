@@ -25,7 +25,7 @@ from sklearn.model_selection import KFold
 from .models import fit_predict
 from .priors import reweight
 
-STRATEGIES = ["clean", "noisy", "weighted", "filter", "relabel", "em", "classrel"]
+STRATEGIES = ["clean", "noisy", "weighted", "filter", "relabel", "em", "classrel", "classmap"]
 
 
 def onehot(y: np.ndarray, c: int) -> np.ndarray:
@@ -168,5 +168,24 @@ def build_training_rows(Xc, yc, Xu, ou, c, strategy, cfg, seed=0):
         wu = cfg["w_unchecked"] * rel[ou] ** cfg.get("rel_power", 1.0) * u_scale
         return (np.vstack([Xc, Xu]), np.concatenate([yc, ou]),
                 np.concatenate([wc, wu]), info)
+
+    if strategy == "classmap":
+        # The noise is systematic (e.g. most clips labelled C08 are really C38), so map
+        # every noisy label to the distribution of true classes it stands for,
+        # P(true | observed) from EM against a verified-only model, and use that as the
+        # clip's soft label (row weights = soft membership).
+        uniform = np.full(c, 1.0 / c)
+        (pu,), prior = fit_predict(cfg["cleaner"], Xc, yc, np.ones(len(yc)), [Xu], c,
+                                   seed=seed, fast=cfg["fast"])
+        _, J = em_true_labels(reweight(pu, prior, uniform), ou, c)
+        col = J / np.clip(J.sum(0, keepdims=True), 1e-12, None)   # P(true | observed)
+        Q = col[:, ou].T
+        info["noise_rate"] = float(1.0 - np.trace(J) / J.sum())
+        info["rel"] = np.diag(col)
+        info["changed_frac"] = float((Q.argmax(1) != ou).mean())
+        Xs, ys, ws = expand_soft(Xu, Q, cfg["w_unchecked"] * u_scale,
+                                 min_q=cfg.get("map_min", 0.1))
+        return (np.vstack([Xc, Xs]), np.concatenate([yc, ys]),
+                np.concatenate([wc, ws]), info)
 
     raise ValueError(f"unknown strategy {strategy}")

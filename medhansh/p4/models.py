@@ -16,6 +16,7 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC
 
 N_JOBS = os.cpu_count() or 4
+_LDA_CACHE: dict = {}  # per-process cache of LDA eigendecompositions (see LDAkNN._lda)
 
 ALL_MODELS = ["lgbm", "xgb", "cat", "logreg", "ldaknn", "ldaprop", "svm", "et", "knn"]
 
@@ -30,31 +31,52 @@ class LDAkNN(ClassifierMixin, BaseEstimator):
     """
 
     def __init__(self, n_neighbors: int = 40, shrinkage: float = 0.2, temp: float = 10.0,
-                 lda_weights: str = "sample"):
+                 lda_weights: str = "sample", eig_power: float = 0.0, n_components: int = 0):
         self.n_neighbors = n_neighbors
         self.shrinkage = shrinkage
         self.temp = temp
         self.lda_weights = lda_weights  # "sample" or "uniform" (LDA ignores row weights)
+        self.eig_power = eig_power      # scale each direction by eigenvalue**eig_power
+        self.n_components = n_components  # keep this many directions (0 = all c-1)
 
     def _lw(self, w):
         """Row weights for fitting the LDA (votes/seeds always use the sample weights)."""
         return np.ones_like(w) if self.lda_weights == "uniform" else w
 
     def _lda(self, X, idx, w, c):
-        """Weighted shrinkage LDA projection (d, c-1)."""
+        """Weighted shrinkage LDA projection (d, c-1). Decompositions are cached per
+        process, so variants that only rescale or truncate directions share them."""
         d = X.shape[1]
-        wc = np.bincount(idx, weights=w, minlength=c)
-        onehot = np.zeros((len(idx), c))
-        onehot[np.arange(len(idx)), idx] = w
-        means = onehot.T @ X / np.clip(wc, 1e-12, None)[:, None]
-        overall = w @ X / w.sum()
-        r = X - means[idx]
-        sw = (r * w[:, None]).T @ r / w.sum()
-        sw = (1 - self.shrinkage) * sw + self.shrinkage * (np.trace(sw) / d) * np.eye(d)
-        dm = means - overall
-        sb = (dm * (wc / wc.sum())[:, None]).T @ dm
-        _, vecs = eigh(sb, sw)
-        return vecs[:, ::-1][:, : min(c - 1, d)]
+        key = (X.shape, round(float(X.sum()), 6), round(float(X[::97].sum()), 6),
+               hash(np.asarray(idx).tobytes()), hash(np.asarray(w, float).tobytes()),
+               self.shrinkage, c)
+        hit = _LDA_CACHE.get(key)
+        if hit is None:
+            wc = np.bincount(idx, weights=w, minlength=c)
+            onehot = np.zeros((len(idx), c))
+            onehot[np.arange(len(idx)), idx] = w
+            means = onehot.T @ X / np.clip(wc, 1e-12, None)[:, None]
+            overall = w @ X / w.sum()
+            r = X - means[idx]
+            sw = (r * w[:, None]).T @ r / w.sum()
+            sw = (1 - self.shrinkage) * sw + self.shrinkage * (np.trace(sw) / d) * np.eye(d)
+            dm = means - overall
+            sb = (dm * (wc / wc.sum())[:, None]).T @ dm
+            vals, vecs = eigh(sb, sw)
+            top = min(c - 1, d)
+            hit = (vals[::-1][:top].copy(), vecs[:, ::-1][:, :top].copy())
+            if len(_LDA_CACHE) > 64:
+                _LDA_CACHE.clear()
+            _LDA_CACHE[key] = hit
+        vals, vecs = hit
+        k = min(c - 1, d)
+        if getattr(self, "n_components", 0):
+            k = min(k, self.n_components)
+        P = vecs[:, :k]
+        if getattr(self, "eig_power", 0.0):
+            lam = np.clip(vals[:k], 1e-12, None)
+            P = P * (lam / lam.max()) ** self.eig_power
+        return P
 
     def _fit_proj(self, X, idx, w, c):
         self.proj_ = self._lda(X, idx, w, c)
@@ -98,9 +120,10 @@ class LDAProp(LDAkNN):
     def __init__(self, n_neighbors: int = 15, shrinkage: float = 0.2, temp: float = 10.0,
                  alpha: float = 0.9, n_iter: int = 30, self_train: int = 0,
                  pseudo_frac: float = 0.5, pseudo_w: float = 1.0, pseudo_balanced: bool = True,
-                 lda_weights: str = "sample"):
+                 lda_weights: str = "sample", eig_power: float = 0.0, n_components: int = 0):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
-                         lda_weights=lda_weights)
+                         lda_weights=lda_weights, eig_power=eig_power,
+                         n_components=n_components)
         self.alpha = alpha
         self.n_iter = n_iter
         self.self_train = self_train
@@ -110,7 +133,7 @@ class LDAProp(LDAkNN):
 
     def fit(self, X, y, sample_weight=None):
         super().fit(X, y, sample_weight)
-        if self.self_train:  # kept to refit the embedding with pseudo-labelled queries
+        if self.self_train or getattr(self, "lp_em", 0):  # kept to refit the embedding
             self.X_ = np.asarray(X, dtype=np.float32)
         if getattr(self, "prior_mu", 0) > 0:  # supervised prior for every node
             self.prior_model_ = LogisticRegression(C=self.prior_C, max_iter=3000).fit(
@@ -150,7 +173,39 @@ class LDAProp(LDAkNN):
         W = sparse.csr_matrix((wts.ravel(), (rows, ind[:, 1:].ravel())), shape=(n, n))
         return (W + W.T) * 0.5
 
-    def _propagate_once(self, zq, seeds, seed_w, return_neighbour=False):
+    def _lp_em(self, X_list):
+        """EM between propagation and the LDA views: the graph's neighbour opinion of
+        each noisy training clip (own seed excluded) is combined with its label's
+        class precision (its seed weight) into a posterior over the true class; the
+        LDA views are refitted on these soft labels and propagation is re-run with
+        soft seeds. Rows at the maximum weight (checked clips) stay hard-labelled."""
+        c = len(self.classes_)
+        w = self.w_
+        trusted = w >= w.max() - 1e-9
+        Ytr = np.zeros((len(w), c))
+        Ytr[np.arange(len(w)), self.idx_] = w
+        for _ in range(self.lp_em):
+            zq = [self._embed(X) for X in X_list]
+            _, nb = self._propagate_once(zq, None, None, return_neighbour=True, seed_matrix=Ytr)
+            q = nb[: len(w)]
+            q = q / (q.sum(1, keepdims=True) + 1e-12)
+            r = np.clip(w, 1e-3, 1 - 1e-3)
+            prior = np.repeat(((1 - r) / (c - 1))[:, None], c, axis=1)
+            prior[np.arange(len(w)), self.idx_] = r
+            post = q * prior
+            post /= post.sum(1, keepdims=True) + 1e-12
+            post[trusted] = 0.0
+            post[trusted, self.idx_[trusted]] = 1.0
+            # refit the LDA views on soft labels (expanded rows, weight = posterior)
+            rows, cls = np.nonzero(post >= 0.05)
+            self._fit_proj(self.X_[rows], cls, self._lw(post[rows, cls]) if
+                           self.lda_weights != "uniform" else post[rows, cls], c)
+            self.z_ = self._embed(self.X_)
+            Ytr = post * np.where(trusted, w, post.max(1))[:, None]
+        return self._propagate_once([self._embed(X) for X in X_list], None, None,
+                                    seed_matrix=Ytr)
+
+    def _propagate_once(self, zq, seeds, seed_w, return_neighbour=False, seed_matrix=None):
         from scipy import sparse
 
         z_all = np.vstack([self.z_] + zq)
@@ -167,7 +222,10 @@ class LDAProp(LDAkNN):
         S = sparse.diags(dinv) @ W @ sparse.diags(dinv)
         c = len(self.classes_)
         Y = np.zeros((n, c))
-        np.add.at(Y, (np.arange(n_tr), self.idx_), seed_w)
+        if seed_matrix is not None:
+            Y[:n_tr] = seed_matrix
+        else:
+            np.add.at(Y, (np.arange(n_tr), self.idx_), seed_w)
         if getattr(self, "prior_mu", 0) > 0 and getattr(self, "_qprior", None) is not None:
             Y += self.prior_mu * np.vstack([self.prior_tr_] + self._qprior)
         if seeds is not None:
@@ -202,6 +260,8 @@ class LDAProp(LDAkNN):
         X_list = [np.asarray(X, dtype=float) for X in X_list]
         self._qprior = ([self._prior(X) for X in X_list]
                         if getattr(self, "prior_mu", 0) > 0 else None)
+        if getattr(self, "lp_em", 0):
+            return self._lp_em(X_list)
         out = self._propagate([self._embed(X) for X in X_list])
         for _ in range(self.self_train):
             # Transductive self-training: no query labels are used, only predictions.
@@ -228,16 +288,19 @@ class LDAProp2(LDAProp):
                  pseudo_frac: float = 0.5, pseudo_w: float = 1.0, pseudo_balanced: bool = True,
                  lda_weights: str = "sample", kernel_dim: int = 0, kernel_gamma: float = 0.5,
                  kernel_views=None, graph_clean: float = 0.0, graph_mode: str = "concat",
-                 prior_mu: float = 0.0, prior_C: float = 0.02):
+                 prior_mu: float = 0.0, prior_C: float = 0.02, eig_power: float = 0.0,
+                 n_components: int = 0, lp_em: int = 0):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
                          alpha=alpha, n_iter=n_iter, self_train=self_train,
                          pseudo_frac=pseudo_frac, pseudo_w=pseudo_w,
-                         pseudo_balanced=pseudo_balanced, lda_weights=lda_weights)
+                         pseudo_balanced=pseudo_balanced, lda_weights=lda_weights,
+                         eig_power=eig_power, n_components=n_components)
         self.split = split
         self.graph_clean = graph_clean  # exponent of neighbour agreement (0 = off)
         self.graph_mode = graph_mode    # "concat": one kNN on all views; "avg": per-view kNN averaged
         self.prior_mu = prior_mu        # >0: every node also seeded with a LogReg prior
         self.prior_C = prior_C
+        self.lp_em = lp_em              # rounds of propagation <-> LDA EM (0 = off)
         # Kernel Fisher discriminant (approx.): RBF Nystroem map per view, then LDA.
         self.kernel_dim = kernel_dim
         self.kernel_gamma = kernel_gamma      # gamma = kernel_gamma / view_dim
@@ -285,15 +348,55 @@ class LDAkNN2(LDAkNN):
     """Two-view weighted LDA -> cosine kNN (same embedding as LDAProp2)."""
 
     def __init__(self, split=0, n_neighbors: int = 40, shrinkage: float = 0.2,
-                 temp: float = 20.0, lda_weights: str = "sample"):
+                 temp: float = 20.0, lda_weights: str = "sample", eig_power: float = 0.0,
+                 n_components: int = 0):
         super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
-                         lda_weights=lda_weights)
+                         lda_weights=lda_weights, eig_power=eig_power,
+                         n_components=n_components)
         self.split = split
 
     _bounds = LDAProp2._bounds
     _use_kernel = LDAProp2._use_kernel
     _fit_proj = LDAProp2._fit_proj
     _embed = LDAProp2._embed
+
+
+class MVStack(LDAkNN2):
+    """Second-stage classifier on the multi-view LDA embedding (views L2-normalised
+    and concatenated, ~40 dims per view). head: 'logreg', 'svm' (RBF, Platt) or 'lgbm'."""
+
+    def __init__(self, split=0, shrinkage: float = 0.2, lda_weights: str = "uniform",
+                 eig_power: float = 0.0, n_components: int = 0, head: str = "logreg",
+                 head_C: float = 1.0, seed: int = 0):
+        super().__init__(split=split, shrinkage=shrinkage, lda_weights=lda_weights,
+                         eig_power=eig_power, n_components=n_components)
+        self.head = head
+        self.head_C = head_C
+        self.seed = seed
+
+    def fit(self, X, y, sample_weight=None):
+        super().fit(X, y, sample_weight)
+        Z, t, w = self.z_, self.idx_, self.w_
+        if self.head == "logreg":
+            self.head_ = LogisticRegression(C=self.head_C, max_iter=3000).fit(Z, t, sample_weight=w)
+        elif self.head == "svm":
+            self.head_ = CalibratedClassifierCV(SVC(C=self.head_C, gamma="scale"), method="sigmoid",
+                                                cv=3, ensemble=False).fit(Z, t, sample_weight=w)
+        elif self.head == "lgbm":
+            from lightgbm import LGBMClassifier
+            self.head_ = LGBMClassifier(objective="multiclass", n_estimators=400, learning_rate=0.05,
+                                        num_leaves=15, min_child_samples=10, subsample=0.8,
+                                        subsample_freq=1, colsample_bytree=0.5,
+                                        random_state=self.seed, n_jobs=N_JOBS, verbose=-1
+                                        ).fit(Z, t, sample_weight=w)
+        else:
+            raise ValueError(self.head)
+        return self
+
+    def predict_proba(self, X):
+        P = np.full((len(X), len(self.classes_)), 1e-9)
+        P[:, self.head_.classes_] = self.head_.predict_proba(self._embed(X))
+        return P / P.sum(1, keepdims=True)
 
 
 def _make(name: str, seed: int, fast: bool):
@@ -338,6 +441,8 @@ def _make(name: str, seed: int, fast: bool):
         return make_pipeline(SimpleImputer(), StandardScaler(), LDAProp2())
     if name == "ldaknn2":
         return make_pipeline(SimpleImputer(), StandardScaler(), LDAkNN2())
+    if name == "mvstack":
+        return make_pipeline(SimpleImputer(), StandardScaler(), MVStack(seed=seed))
     if name == "et":
         return ExtraTreesClassifier(n_estimators=n_trees or 800, max_features="sqrt",
                                     n_jobs=N_JOBS, random_state=seed)

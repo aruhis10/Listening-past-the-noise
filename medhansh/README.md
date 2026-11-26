@@ -23,6 +23,35 @@ The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (�
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
 set, decides the final ranking.
 
+## Round 4: deep dive (none beat the six-view decoupled model's 0.8823)
+
+| Idea | Class-balanced MAP@3 | Verdict |
+|---|---|---|
+| LDA directions weighted by eigenvalue^p (p = 0.25 / 0.5 / 1) | 0.867 / 0.852 / 0.789 | hurts |
+| Keep only the top 25 LDA directions per view | 0.865 | hurts |
+| EM loop: graph-neighbour posteriors refit the LDA (1 / 2 rounds) | 0.875 / 0.875 | slightly worse; adds diversity in a blend |
+| Only checked clips as seeds, noisy clips unlabelled (alpha 0.5 / 0.8 / 0.95) | 0.844 / 0.864 / 0.861 | hurts |
+| Recording-chain fingerprint view (`p4/features_chain.py`, 22 dims) | 0.8826 | neutral |
+| Class mapping with the full noise matrix (`--strategy classmap`) | 0.842–0.850 | hurts |
+| Second-stage LogReg / RBF-SVM / LightGBM on the six-view embedding | ~0.82–0.84 / ~0.81–0.84 / ~0.70 per fold | hurts |
+
+Notes on three of these:
+
+- **Recording-chain fingerprints:** 22 numbers on DC offset, 8-bit quantisation, band-limit
+  cutoffs, digital-silence padding and noise floor. On their own they give 34% 1-NN label
+  agreement among checked clips, against about 2–5% by chance (72% when the neighbour is
+  checked), yet add nothing as a seventh view.
+- **Class mapping:** EM suggests systematic noise (e.g. noisy "C08" is about 61% C38). But the
+  noise matrix is estimated against a weak verified-only model, so confusable classes look like
+  label noise. The class-precision weights use only its diagonal and stay robust.
+- **No near-duplicates.** Test-to-train nearest-neighbour similarity matches train-to-train
+  (p99 about 0.95, none above 0.98).
+
+Next submission candidate: `final/lc_10fold_uniform_bal0.5.csv`. It is the six-view decoupled
+model run with 10-fold CV: class-balanced 0.8891 and plain 0.8825 on the 620 checked clips,
+with test predictions averaged over 10 models each trained on 90% of them. It agrees with
+sub-v10 on 91% of top-1 labels and with sub-v11 on 95%.
+
 ## Round 3: ideas tested after sub-v11 (none beat `final_top8`)
 
 All results use the same 5-fold CV on the checked clips. Class-balanced MAP@3 is compared with
