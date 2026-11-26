@@ -34,17 +34,13 @@ class LDAkNN(ClassifierMixin, BaseEstimator):
         self.shrinkage = shrinkage
         self.temp = temp
 
-    def fit(self, X, y, sample_weight=None):
-        X = np.asarray(X, dtype=float)
-        y = np.asarray(y)
-        w = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight, float)
-        self.classes_ = np.unique(y)
-        idx = np.searchsorted(self.classes_, y)
-        c, d = len(self.classes_), X.shape[1]
+    def _lda(self, X, idx, w, c):
+        """Weighted shrinkage LDA projection (d, c-1)."""
+        d = X.shape[1]
         wc = np.bincount(idx, weights=w, minlength=c)
-        onehot = np.zeros((len(y), c))
-        onehot[np.arange(len(y)), idx] = w
-        means = onehot.T @ X / wc[:, None]
+        onehot = np.zeros((len(idx), c))
+        onehot[np.arange(len(idx)), idx] = w
+        means = onehot.T @ X / np.clip(wc, 1e-12, None)[:, None]
         overall = w @ X / w.sum()
         r = X - means[idx]
         sw = (r * w[:, None]).T @ r / w.sum()
@@ -52,15 +48,28 @@ class LDAkNN(ClassifierMixin, BaseEstimator):
         dm = means - overall
         sb = (dm * (wc / wc.sum())[:, None]).T @ dm
         _, vecs = eigh(sb, sw)
-        self.proj_ = vecs[:, ::-1][:, : min(c - 1, d)]
-        z = X @ self.proj_
-        self.z_ = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-12)
+        return vecs[:, ::-1][:, : min(c - 1, d)]
+
+    def _fit_proj(self, X, idx, w, c):
+        self.proj_ = self._lda(X, idx, w, c)
+
+    def _embed(self, X):
+        z = np.asarray(X, dtype=float) @ self.proj_
+        return z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-12)
+
+    def fit(self, X, y, sample_weight=None):
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y)
+        w = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight, float)
+        self.classes_ = np.unique(y)
+        idx = np.searchsorted(self.classes_, y)
+        self._fit_proj(X, idx, w, len(self.classes_))
+        self.z_ = self._embed(X)
         self.idx_, self.w_ = idx, w
         return self
 
     def predict_proba(self, X):
-        z = np.asarray(X, dtype=float) @ self.proj_
-        z /= np.linalg.norm(z, axis=1, keepdims=True) + 1e-12
+        z = self._embed(X)
         sims = z @ self.z_.T
         k = min(self.n_neighbors, sims.shape[1])
         nn = np.argpartition(-sims, k - 1, axis=1)[:, :k]
@@ -90,10 +99,7 @@ class LDAProp(LDAkNN):
         from scipy import sparse
         from sklearn.neighbors import NearestNeighbors
 
-        zq = []
-        for X in X_list:
-            z = np.asarray(X, dtype=float) @ self.proj_
-            zq.append(z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-12))
+        zq = [self._embed(X) for X in X_list]
         z_all = np.vstack([self.z_] + zq)
         n_tr, n = len(self.z_), len(z_all)
         k = min(self.n_neighbors + 1, n)
@@ -117,6 +123,44 @@ class LDAProp(LDAkNN):
             out.append(p / p.sum(1, keepdims=True))
             start += len(z)
         return out
+
+
+class LDAProp2(LDAProp):
+    """Two-view label propagation: one weighted LDA per feature view (columns
+    [:split] and [split:]), each embedding L2-normalised, concatenated, so the
+    graph's cosine similarity is the average of the two views' similarities."""
+
+    def __init__(self, split: int = 0, n_neighbors: int = 25, shrinkage: float = 0.2,
+                 temp: float = 10.0, alpha: float = 0.5, n_iter: int = 30):
+        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp,
+                         alpha=alpha, n_iter=n_iter)
+        self.split = split
+
+    def _fit_proj(self, X, idx, w, c):
+        s = self.split
+        self.proj_a_ = self._lda(X[:, :s], idx, w, c)
+        self.proj_b_ = self._lda(X[:, s:], idx, w, c)
+
+    def _embed(self, X):
+        X = np.asarray(X, dtype=float)
+        s = self.split
+        za = X[:, :s] @ self.proj_a_
+        zb = X[:, s:] @ self.proj_b_
+        za /= np.linalg.norm(za, axis=1, keepdims=True) + 1e-12
+        zb /= np.linalg.norm(zb, axis=1, keepdims=True) + 1e-12
+        return np.hstack([za, zb]) / np.sqrt(2.0)
+
+
+class LDAkNN2(LDAkNN):
+    """Two-view weighted LDA -> cosine kNN (same embedding as LDAProp2)."""
+
+    def __init__(self, split: int = 0, n_neighbors: int = 40, shrinkage: float = 0.2,
+                 temp: float = 20.0):
+        super().__init__(n_neighbors=n_neighbors, shrinkage=shrinkage, temp=temp)
+        self.split = split
+
+    _fit_proj = LDAProp2._fit_proj
+    _embed = LDAProp2._embed
 
 
 def _make(name: str, seed: int, fast: bool):
@@ -157,6 +201,10 @@ def _make(name: str, seed: int, fast: bool):
         return make_pipeline(SimpleImputer(), StandardScaler(), LDAkNN())
     if name == "ldaprop":
         return make_pipeline(SimpleImputer(), StandardScaler(), LDAProp())
+    if name == "ldaprop2":  # set the view boundary with --param ldaprop2...:split=<n>
+        return make_pipeline(SimpleImputer(), StandardScaler(), LDAProp2())
+    if name == "ldaknn2":
+        return make_pipeline(SimpleImputer(), StandardScaler(), LDAkNN2())
     if name == "et":
         return ExtraTreesClassifier(n_estimators=n_trees or 800, max_features="sqrt",
                                     n_jobs=N_JOBS, random_state=seed)

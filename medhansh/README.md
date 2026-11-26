@@ -32,6 +32,31 @@ be blended with the team's models.
 
    Models are chosen on the mean of uniform and trainmix.
 
+## Combining feature sets (biggest single-model gain)
+
+The two feature sets combine much better as two separate views than as one
+concatenated input:
+
+- `tools/team_features.py` computes the team's agent-F features (CLIP 590, D 323,
+  MOD 160, MF40 100, TEMP 20, HP 13) with the team's own `arena/featurize.py` and
+  `arena/agent_F/feats.py`. They are used through `run.py --extra`.
+- `ldaprop2` and `ldaknn2` fit **one weighted LDA per feature view** (ours | team F),
+  L2-normalise each embedding and concatenate them. The graph's cosine similarity is then
+  the average over the two views.
+- A single LDA over all ~2,300 concatenated columns over-fits, as appending Fisher vectors
+  showed.
+- **Fisher vectors** (`--fv 32`, GMM over MFCC+delta frames, 2,560 dims) help LogReg but not
+  the LDA models.
+
+| Run | Features | Model | Uniform MAP@3 |
+|---|---|---|---|
+| `noisy_mix` | ours | propagation (k=25) | 0.830 |
+| `teamF_noisy` | team F | propagation (k=25) | 0.833 |
+| **`twoview_noisy`** | **ours + team F (two views)** | **two-view propagation (k=25)** | **0.842** |
+| `noisy_mix` | ours | LogReg C 0.02 | 0.801 |
+| `noisy_fv` | ours + Fisher vectors | LogReg C 0.02 | 0.819 |
+| `classrel_fv_lr` | ours + Fisher vectors, class-precision weights | LogReg C 0.05 | 0.829 |
+
 ## Key finding: the test set looks class-balanced
 
 `tools/test_prior.py` compares the test set's mean predicted class distribution

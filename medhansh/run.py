@@ -67,6 +67,9 @@ def parse_args():
                     help="append Fisher vectors from a GMM with this many components (0 = off)")
     ap.add_argument("--fv-only", action="store_true",
                     help="use the Fisher vectors (+ bag-of-frames) instead of the clip features")
+    ap.add_argument("--extra", default=None,
+                    help="joblib with Xtr/Xte (e.g. the team's F features from tools/team_features.py)")
+    ap.add_argument("--extra-mode", default="replace", choices=["replace", "append"])
     ap.add_argument("--pseudo-from", default=None,
                     help="tag of an earlier run whose confident test predictions are "
                          "added as training rows (self-training)")
@@ -188,6 +191,14 @@ def main():
         else:
             Xtr = np.hstack([Xtr, ftr])
             Xte = np.hstack([Xte, fte])
+    if a.extra:
+        ex = joblib.load(a.extra)
+        assert list(ex["train_ids"]) == train[tid].astype(str).tolist(), "extra: train order differs"
+        assert list(ex["test_ids"]) == test[sid].astype(str).tolist(), "extra: test order differs"
+        if a.extra_mode == "replace":
+            Xtr, Xte = ex["Xtr"], ex["Xte"]
+        else:
+            Xtr, Xte = np.hstack([Xtr, ex["Xtr"]]), np.hstack([Xte, ex["Xte"]])
     print(f"[features] dims={Xtr.shape[1]}")
 
     Xc, yc = Xtr[checked], y_all[checked]
@@ -288,6 +299,7 @@ def main():
                cleaner=a.cleaner, domain_power=a.domain_power, folds=folds,
                w_checked=a.w_checked,
                w_unchecked=a.w_unchecked, bof=not a.no_bof, fv=a.fv, fv_only=a.fv_only,
+               extra=(f"{os.path.basename(a.extra)}:{a.extra_mode}" if a.extra else ""),
                pseudo_from=a.pseudo_from or "", n_pseudo=len(yp), fast=a.fast,
                objective=round(res["objective"], 5),
                **{f"map_{k}": round(v, 5) for k, v in res["scores"].items()},
