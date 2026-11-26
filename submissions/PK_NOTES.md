@@ -45,3 +45,9 @@ Selection is nested: it runs on 4 folds and is scored on the 5th.
 
 Test: Sinkhorn 0.5, then an anchor of +0.05 × [1, .45, .25] toward the submitted final_top5 ranks (this breaks only near-ties).
 Top-1 changed vs submitted final_top5: 4.6%.
+
+## pk05 (tested, not kept): add arena agents B and F to the member pool
+
+Agent OOF on the same 620-clip folds (`arena/oof620_agent.py`): B uniform 0.8220, F 0.8187.
+Nested gain over final_top5: +F only +0.0020, +B+F +0.0017. Both are worse than pk04's +0.0041, so pk04 remains the best.
+The stat- and encoding-based LogReg models are too weak (about 0.82) to add useful diversity to the propagation models (about 0.866).
