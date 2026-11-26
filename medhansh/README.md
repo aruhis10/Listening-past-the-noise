@@ -6,6 +6,18 @@
 |---|---|---|
 | `sub-v10-2026-11-26` | `final/final_top5_uniform_bal0.5.csv` (four-view propagation, top-5 average) | **0.87025** |
 | `sub-v11-2026-11-26` | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | 0.86954 |
+| `sub-v12-2026-11-26` | `final/final_top13_uniform_bal0.5.csv` (equal average of the v10 + v11 members) | 0.86814 |
+
+Across the three submissions, better offline scores came with slightly lower public scores:
+
+| Submission | Offline class-balanced MAP@3 | Public LB |
+|---|---|---|
+| v10 | 0.874 | 0.87025 |
+| v11 | 0.8825 | 0.86954 |
+| v12 | 0.8837 | 0.86814 |
+
+The public spread is 0.002, well inside the public LB's sampling noise (about ±0.01). The
+models disagree on only 2–7% of clips, so it is not evidence either way.
 
 The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (−0.0007).
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
