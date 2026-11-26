@@ -12,7 +12,7 @@ import lp, kit  # noqa
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "submissions", "sub_v07_graph_lp.csv")
 cfg = dict(lp.DEF, tag="v07", lam=0.05, rel=1, k=10, alpha=0.8, gamma=0.3, mu=1.0)
 seed = lp.CHK.copy()                                   # all checked training clips
-G = lp.knn_graph(lp.embed(cfg, seed), cfg["k"], cfg["T"], cfg["mb"])
+G = lp.graph_for(cfg, seed)
 F = lp.propagate(G, seed, cfg)[lp.NTR:]
 test_ids = list(pd.read_csv(os.path.join(ROOT, "data", "test.csv")).id)
 assert list(lp.IDS[lp.NTR:]) == test_ids and F.shape == (1592, 41) and np.isfinite(F).all()

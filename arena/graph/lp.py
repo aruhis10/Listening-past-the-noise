@@ -18,27 +18,41 @@ XALL, IDS, NTR = Z0["X"], Z0["ids"], int(Z0["n_train"])
 TRAIN = pd.read_csv(os.path.join(ROOT, "data", "train.csv"))
 POS = {i: k for k, i in enumerate(IDS)}
 XS = np.clip((XALL - XALL.mean(0)) / (XALL.std(0) + 1e-9), -6, 6).astype(np.float32)
+_X2 = np.load(os.path.join(HERE, "_X2_all.npy"))
+XS2 = np.clip((_X2 - _X2.mean(0)) / (_X2.std(0) + 1e-9), -6, 6).astype(np.float32); del _X2
+VIEWS = {"F": XS, "C": XS2}
+def view(name): return np.hstack([VIEWS[v] for v in name]) if len(name) > 1 else VIEWS[name]
 YALL = np.full(len(IDS), -1); YALL[:NTR] = TRAIN.label.map(kit.CIDX).values
 CHK = np.zeros(len(IDS), bool); CHK[:NTR] = TRAIN.checked.values == 1
 
 
-def embed(cfg, seed_mask):
+def embed(cfg, seed_mask, X=None):
+    X = XS if X is None else X
     if cfg["emb"] == "pca":
-        E = PCA(cfg["ncomp"], whiten=True, random_state=0).fit_transform(XS)
+        E = PCA(cfg["ncomp"], whiten=True, random_state=0).fit_transform(X)
     else:  # LDA fit on labelled training rows that are allowed (seed checked + all unchecked, given labels)
         fit = seed_mask | ((~CHK) & (YALL >= 0))
-        lda = LinearDiscriminantAnalysis(solver="eigen", shrinkage=cfg["shrink"], n_components=40).fit(XS[fit], YALL[fit])
-        E = lda.transform(XS)
+        lda = LinearDiscriminantAnalysis(solver="eigen", shrinkage=cfg["shrink"], n_components=40).fit(X[fit], YALL[fit])
+        E = lda.transform(X)
     return (E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-12)).astype(np.float32)
 
 
-def knn_graph(E, k, T, mutual_boost):
+def graph_for(cfg, seed):
+    """view 'F', 'C' or 'FC' (concatenated features -> one LDA) or 'F+C' (two LDA graphs averaged)."""
+    parts = cfg["view"].split("+")
+    Gs = [knn_graph(embed(cfg, seed, view(v)), cfg["k"], cfg["T"], cfg["mb"], cfg["snn"]) for v in parts]
+    return sum(Gs) / len(Gs)
+
+
+def knn_graph(E, k, T, mutual_boost, snn=0.0):
     n = len(E); rows, cols, vals = [], [], []
     for a in range(0, n, 800):
         S = E[a:a + 800] @ E.T; S[np.arange(len(S)), np.arange(a, a + len(S))] = -9
         nn = np.argpartition(-S, k, axis=1)[:, :k]; s = np.take_along_axis(S, nn, 1)
         rows.append(np.repeat(np.arange(a, a + len(S)), k)); cols.append(nn.ravel()); vals.append(np.exp((s.ravel() - 1) / T))
     W = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n))
+    if snn > 0:   # shared-nearest-neighbour weighting: edges between clips with many common neighbours count more
+        A = (W > 0).astype(np.float32); Sh = (A @ A.T).multiply(A) / k; W = (W + snn * W.multiply(Sh)).tocsr()
     M = W.minimum(W.T); W = (W + W.T) / 2 + mutual_boost * M      # reciprocal edges get extra weight
     d = np.asarray(W.sum(1)).ravel() + 1e-12; Dm = sp.diags(1 / np.sqrt(d))
     return Dm @ W @ Dm
@@ -59,8 +73,9 @@ def propagate(S, seed_mask, cfg):
         Y[u, YALL[u]] += cfg["lam"] * (r if r is not None else 1.0)
     if cfg["mu"] > 0:   # seed every node with a supervised LogReg prior (F's LR part), then smooth it over the graph
         tr = seed_mask | ((~CHK) & (YALL >= 0)); w = np.where(CHK[tr], 1.0, 0.05)
-        m = LogisticRegression(C=0.05, max_iter=1500).fit(XS[tr], YALL[tr], sample_weight=w)
-        P = np.zeros((S.shape[0], 41)); P[:, m.classes_] = m.predict_proba(XS); Y = Y + cfg["mu"] * P
+        Xp = view(cfg["pview"])
+        m = LogisticRegression(C=0.05, max_iter=1500).fit(Xp[tr], YALL[tr], sample_weight=w)
+        P = np.zeros((S.shape[0], 41)); P[:, m.classes_] = m.predict_proba(Xp); Y = Y + cfg["mu"] * P
     F = Y.copy()
     for _ in range(cfg["iters"]): F = cfg["alpha"] * (S @ F) + (1 - cfg["alpha"]) * Y
     if cfg["gamma"] > 0: F = F / (F.sum(0, keepdims=True) + 1e-12) ** cfg["gamma"]   # class-mass calibration
@@ -76,7 +91,7 @@ def run(mode, cfg):
     def graph(seed):
         key = "pca" if cfg["emb"] == "pca" else None
         if key and key in cache: return cache[key]
-        E = embed(cfg, seed); G = knn_graph(E, cfg["k"], cfg["T"], cfg["mb"])
+        G = graph_for(cfg, seed)
         if key: cache[key] = G
         return G
     if mode == "oof":
@@ -103,7 +118,7 @@ def propagate_sandbox(S, seed, cfg, sb_pos):
     finally: YALL = keep
 
 
-DEF = dict(tag="base", emb="lda", ncomp=128, shrink=0.3, k=15, T=0.1, mb=1.0, alpha=0.9, iters=30, lam=0.0, rel=0, gamma=0.0, mu=0.0)
+DEF = dict(tag="base", emb="lda", ncomp=128, shrink=0.3, k=15, T=0.1, mb=1.0, alpha=0.9, iters=30, lam=0.0, rel=0, gamma=0.0, mu=0.0, view="F", pview="F", snn=0.0)
 if __name__ == "__main__":
     mode = sys.argv[1]; cfg = dict(DEF)
     for kv in sys.argv[2:]:
