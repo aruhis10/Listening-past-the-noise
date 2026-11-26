@@ -19,7 +19,9 @@ y = arts["multiview_noisy"]["y_checked"]; ids = arts["multiview_noisy"]["test_id
 O, T = {}, {}
 for k in MEM:
     t, m = k.split(":"); n = "M_" + t.split("_")[1] + "_" + m.split(".")[1]; O[n], T[n] = nz(arts[t]["oof"][m]), nz(arts[t]["tst"][m])
-O["G_graph"], T["G_graph"] = nz(np.load(os.path.join(ROOT, "arena/graph/oof620_v09.npy"))), nz(np.load(os.path.join(ROOT, "submissions/sub_v10_graph3view_rebuild_proba.npy")))
+GT = os.environ.get("GRAPH_TAG", "")   # "" = v09 graph; else arena/graph/{oof620,test}_<tag>.npy
+if GT: O["G_graph"], T["G_graph"] = nz(np.load(os.path.join(ROOT, f"arena/graph/oof620_{GT}.npy"))), nz(np.load(os.path.join(ROOT, f"arena/graph/test_{GT}.npy")))
+else: O["G_graph"], T["G_graph"] = nz(np.load(os.path.join(ROOT, "arena/graph/oof620_v09.npy"))), nz(np.load(os.path.join(ROOT, "submissions/sub_v10_graph3view_rebuild_proba.npy")))
 for a in agents:
     O["A_" + a], T["A_" + a] = nz(np.load(os.path.join(ROOT, f"arena/oof620/{a}_oof.npy"))), nz(np.load(os.path.join(ROOT, f"arena/oof620/{a}_tst.npy")))
 names = list(O); wc = 1 / np.bincount(y, minlength=41)[y]

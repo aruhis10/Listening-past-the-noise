@@ -21,7 +21,7 @@ XS = np.clip((XALL - XALL.mean(0)) / (XALL.std(0) + 1e-9), -6, 6).astype(np.floa
 _X2 = np.load(os.path.join(HERE, "_X2_all.npy"))
 XS2 = np.clip((_X2 - _X2.mean(0)) / (_X2.std(0) + 1e-9), -6, 6).astype(np.float32); del _X2
 VIEWS = {"F": XS, "C": XS2}
-_EXTRA = {"T": "_XT_all.npy", "P": "_XP_all.npy", "V": "_XV_all.npy"}
+_EXTRA = {"T": "_XT_all.npy", "P": "_XP_all.npy", "V": "_XV_all.npy", "L": "_XL_all.npy"}  # L = band-limited 0-4 kHz (arena/prep/featurize_lp.py)
 def _std(A): return np.clip((A - A.mean(0)) / (A.std(0) + 1e-9), -6, 6).astype(np.float32)
 def view(name):
     for v in name:
@@ -31,13 +31,28 @@ YALL = np.full(len(IDS), -1); YALL[:NTR] = TRAIN.label.map(kit.CIDX).values
 CHK = np.zeros(len(IDS), bool); CHK[:NTR] = TRAIN.checked.values == 1
 
 
-def embed(cfg, seed_mask, X=None):
+_LP_IN_F = None
+def lp_in_f_scale():
+    """Band-limited (0-4 kHz) F blocks standardised with the ORIGINAL F statistics, so they live in F's feature space."""
+    global _LP_IN_F
+    if _LP_IN_F is None:
+        L = np.load(os.path.join(HERE, "_XL_all.npy"))
+        _LP_IN_F = np.clip((L - XALL.mean(0)) / (XALL.std(0) + 1e-9), -6, 6).astype(np.float32)
+    return _LP_IN_F
+
+
+def embed(cfg, seed_mask, X=None, name=None):
     X = XS if X is None else X
     if cfg["emb"] == "pca":
         E = PCA(cfg["ncomp"], whiten=True, random_state=0).fit_transform(X)
     else:  # LDA fit on labelled training rows that are allowed (seed checked + all unchecked, given labels)
         fit = seed_mask | ((~CHK) & (YALL >= 0))
-        lda = LinearDiscriminantAnalysis(solver="eigen", shrinkage=cfg["shrink"], n_components=40).fit(X[fit], YALL[fit])
+        Xf, yf = X[fit], YALL[fit]
+        if cfg["aug"] > 0 and name == "F":   # band-limited augmentation: low-passed copies of the same labelled rows
+            A = lp_in_f_scale(); rng = np.random.default_rng(0); idx = np.flatnonzero(fit)
+            idx = idx[rng.random(len(idx)) < cfg["aug"]]          # aug = fraction of fit rows that get a copy
+            Xf, yf = np.vstack([Xf, A[idx]]), np.concatenate([yf, YALL[idx]])
+        lda = LinearDiscriminantAnalysis(solver="eigen", shrinkage=cfg["shrink"], n_components=40).fit(Xf, yf)
         E = lda.transform(X)
     return (E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-12)).astype(np.float32)
 
@@ -45,7 +60,7 @@ def embed(cfg, seed_mask, X=None):
 def graph_for(cfg, seed):
     """view 'F', 'C' or 'FC' (concatenated features -> one LDA) or 'F+C' (two LDA graphs averaged)."""
     parts = cfg["view"].split("+")
-    Gs = [knn_graph(embed(cfg, seed, view(v)), cfg["k"], cfg["T"], cfg["mb"], cfg["snn"]) for v in parts]
+    Gs = [knn_graph(embed(cfg, seed, view(v), name=v), cfg["k"], cfg["T"], cfg["mb"], cfg["snn"]) for v in parts]
     return sum(Gs) / len(Gs)
 
 
@@ -79,7 +94,11 @@ def propagate(S, seed_mask, cfg):
     if cfg["mu"] > 0:   # seed every node with a supervised LogReg prior (F's LR part), then smooth it over the graph
         tr = seed_mask | ((~CHK) & (YALL >= 0)); w = np.where(CHK[tr], 1.0, 0.05)
         Xp = view(cfg["pview"])
-        m = LogisticRegression(C=0.05, max_iter=1500).fit(Xp[tr], YALL[tr], sample_weight=w)
+        Xt, yt = Xp[tr], YALL[tr]
+        if cfg["aug"] > 0 and cfg["pview"] == "F":   # same band-limited augmentation for the LogReg prior
+            idx = np.flatnonzero(tr); keep = np.random.default_rng(1).random(len(idx)) < cfg["aug"]
+            Xt, yt, w = np.vstack([Xt, lp_in_f_scale()[idx[keep]]]), np.concatenate([yt, YALL[idx[keep]]]), np.concatenate([w, w[keep]])
+        m = LogisticRegression(C=0.05, max_iter=1500).fit(Xt, yt, sample_weight=w)
         P = np.zeros((S.shape[0], 41)); P[:, m.classes_] = m.predict_proba(Xp); Y = Y + cfg["mu"] * P
     F = Y.copy()
     for _ in range(cfg["iters"]): F = cfg["alpha"] * (S @ F) + (1 - cfg["alpha"]) * Y
@@ -123,7 +142,7 @@ def propagate_sandbox(S, seed, cfg, sb_pos):
     finally: YALL = keep
 
 
-DEF = dict(tag="base", emb="lda", ncomp=128, shrink=0.3, k=15, T=0.1, mb=1.0, alpha=0.9, iters=30, lam=0.0, rel=0, gamma=0.0, mu=0.0, view="F", pview="F", snn=0.0)
+DEF = dict(tag="base", emb="lda", ncomp=128, shrink=0.3, k=15, T=0.1, mb=1.0, alpha=0.9, iters=30, lam=0.0, rel=0, gamma=0.0, mu=0.0, view="F", pview="F", snn=0.0, aug=0.0)
 if __name__ == "__main__":
     mode = sys.argv[1]; cfg = dict(DEF)
     for kv in sys.argv[2:]:

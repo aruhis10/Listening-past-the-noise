@@ -15,4 +15,10 @@ for f, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=42).s
 rank = (oof > oof[np.arange(len(yc)), yc][:, None]).sum(1); ap = np.where(rank < 3, 1 / (rank + 1), 0)
 w = 1 / np.bincount(yc, minlength=41)[yc]
 print(f"[{cfg['tag']}] OOF620 plain MAP@3 {ap.mean():.4f}  uniform {np.sum(w * ap) / w.sum():.4f}")
+import pandas as pd  # muffled = recording bandwidth < 8 kHz (arena/diag definition), from work/clean stats
+bw = pd.read_pickle(os.path.join(HERE, "..", "..", "work/clean/train_zero_stats.pkl")).X_BW_eff_bw.loc[lp.IDS[cpos]].values
+for nm, m in [("muffled", bw < 8000), ("full-band", bw >= 8000)]:
+    print(f"   {nm:9s} n={m.sum():3d} plain MAP@3 {ap[m].mean():.4f}")
 np.save(os.path.join(HERE, f"oof620_{cfg['tag']}.npy"), oof)
+T = lp.propagate(lp.graph_for(cfg, lp.CHK.copy()), lp.CHK.copy(), cfg)[lp.NTR:]   # full-data fit -> test
+np.save(os.path.join(HERE, f"test_{cfg['tag']}.npy"), T); print("saved test proba", T.shape)

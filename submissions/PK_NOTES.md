@@ -51,3 +51,26 @@ Top-1 changed vs submitted final_top5: 4.6%.
 Agent OOF on the same 620-clip folds (`arena/oof620_agent.py`): B uniform 0.8220, F 0.8187.
 Nested gain over final_top5: +F only +0.0020, +B+F +0.0017. Both are worse than pk04's +0.0041, so pk04 remains the best.
 The stat- and encoding-based LogReg models are too weak (about 0.82) to add useful diversity to the propagation models (about 0.866).
+
+## Muffled-clip "weak spot": investigated, turned out to be a class-mix effect (no model change kept)
+
+Muffled = recording bandwidth < 8 kHz (26% of train, 30% of test). Raw OOF MAP@3 on the 620 checked clips:
+final_top5 muffled 0.836 vs full-band 0.872; v09 graph 0.814 vs 0.864.
+
+Fixes tried (`arena/prep/featurize_lp.py`: 4 kHz low-pass, 128 mel bands over 0-4 kHz; view `L` and `aug` option in `arena/graph/lp.py`):
+
+| Graph (620-clip OOF) | plain | uniform | muffled | full-band |
+|---|---|---|---|---|
+| v09 F+C+T (baseline) | 0.8513 | 0.8560 | 0.8135 | 0.8635 |
+| F+C+T+L (band-limited 4th view) | 0.8556 | 0.8555 | 0.8190 | 0.8674 |
+| F+C+L (L replaces T) | 0.8489 | 0.8529 | 0.8190 | 0.8586 |
+| F+C+T + low-passed LDA/prior copies (aug=1) | 0.8503 | 0.8489 | 0.8102 | 0.8632 |
+| L only | 0.8266 | 0.8317 | 0.7903 | 0.8383 |
+| L+C | 0.8452 | 0.8506 | 0.8079 | 0.8571 |
+
+In the member blend, F+C+T+L gives a nested gain of +0.0016 vs +0.0041 with v09, so it is not kept.
+
+**Why nothing works:** muffled clips score 0.8355, while the class-mix expectation (each clip scored at its class mean) is 0.8302.
+Within the same class, muffled clips score higher than full-band ones (weighted gap −0.09 over 26 classes).
+Being muffled is largely a property of the class (C32 10/10, C26 10/10, C12 9/10, C07 9/10 checked clips muffled), so bandwidth is
+a useful cue, and band-limiting throws it away. The real weak spot is a handful of hard classes (e.g. C26 0.65, C04 0.63).
