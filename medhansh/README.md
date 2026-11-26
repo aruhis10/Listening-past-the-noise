@@ -5,7 +5,11 @@
 | Tag | File | Public LB |
 |---|---|---|
 | `sub-v10-2026-11-26` | `final/final_top5_uniform_bal0.5.csv` (four-view propagation, top-5 average) | **0.87025** |
-| (next) | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | not yet submitted |
+| `sub-v11-2026-11-26` | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | 0.86954 |
+
+The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (−0.0007).
+That is within the public LB's sampling noise. The private LB, which is the rest of the test
+set, decides the final ranking.
 
 ## Update: `final_top8` (decoupled seeds + trimmed-audio view)
 
