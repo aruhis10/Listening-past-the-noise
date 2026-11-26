@@ -90,3 +90,24 @@ Full-data choice: P=15, λ=0.5. Pairs: C05/C11, C08/C38, C19/C26, C14/C38, C05/C
 C10/C36, C13/C39, C23/C38, C15/C35, C28/C39. Test top-1 changed vs pk04: 1.1%.
 Note: the pk04 base here uses its full-data blend weights (in-sample, 0.8772). The honest pk04 gain over final_top5 is still the
 nested +0.0041, so pk06 is about +0.005–0.006 over final_top5.
+
+## pk07: pool of 14 (final_top5 members + Medhansh's six-view-era models + v09 graph) — current best
+
+`src/run_sixview_members.sh` reruns Medhansh's round-2 runs (from his commit cbdb0f2 / experiments.csv) on run.py's folds:
+decoupled_T (v6Tu, v6Tust), decoupled_v4 (v4u, v4ust), views_T (v5T, v6Tst), selftrain_v4 (st50, st25).
+teamT = agent F's features on silence-trimmed audio (`tools/team_features.py --feat-root <trim caches>`).
+Six-view split (1108, 3668, 4258, 4874, 5464); u = lda_weights=uniform + --strategy classrel --w-checked 1; st = self_train=1.
+
+| Model (620-clip OOF, uniform MAP@3) | score |
+|---|---|
+| v4ust | 0.8797 |
+| v6Tst / v6Tu / st50 / v6Tust | 0.8749 / 0.8736 / 0.8712 / 0.8709 |
+| v5T / v4u / st25 | 0.8671 / 0.8650 / 0.8587 |
+| equal average of these 8 (stand-in for final_top8) | 0.8773 |
+| final_top5 average | 0.8678 |
+
+Greedy blend over the 14-model pool (`EXTRA_MEMBERS=... src/fit_blend_members.py`):
+**nested 0.8795, +0.0117 over final_top5, every fold positive** (+0.002, +0.016, +0.029, +0.004, +0.008).
+That is about +0.002 over the top8 stand-in. Full-data weights: v4ust 0.4, v09 graph 0.4, v4a7 0.2 (in-sample 0.8878).
+`sub_pk07_pool14_blend.csv` uses Sinkhorn 0.5 and the 0.05 anchor to final_top5. Top-1 changed vs final_top5: 6.0%.
+Pair specialists on top of pk07: nested +0.0000 (inner CV turned them off in 4 of 5 folds), so they are not used.

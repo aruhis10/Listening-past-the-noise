@@ -14,10 +14,15 @@ med, out = sys.argv[1], sys.argv[2]; sys.path.insert(0, med); from p4.priors imp
 CL = [f"C{i:02d}" for i in range(1, 42)]
 nz = lambda p: np.clip(p, 1e-9, None) / np.clip(p, 1e-9, None).sum(1, keepdims=True)
 # ---- pk04 base blend (full-data greedy weights from src/fit_blend_members.py)
-W = {"multiview_noisy:ldaprop2.v4": 1 / 6, "multiview_sweep:ldaprop2.fvsplit": 1 / 3, "multiview_classrel:ldaprop2.v4": 1 / 6}
-arts = {t: joblib.load(os.path.join(med, "artifacts", t + ".joblib")) for t in {k.split(":")[0] for k in W}}
-BO = sum(w * nz(arts[k.split(":")[0]]["oof"][k.split(":")[1]]) for k, w in W.items()) + nz(np.load(os.path.join(ROOT, "arena/graph/oof620_v09.npy"))) / 3
-BT = sum(w * nz(arts[k.split(":")[0]]["tst"][k.split(":")[1]]) for k, w in W.items()) + nz(np.load(os.path.join(ROOT, "submissions/sub_v10_graph3view_rebuild_proba.npy"))) / 3
+BASE = os.environ.get("BASE_BLEND", "")   # prefix written by fit_blend_members.py (<out> without .csv); "" = pk04
+arts = {"multiview_noisy": joblib.load(os.path.join(med, "artifacts", "multiview_noisy.joblib"))}
+if BASE:
+    BO, BT = np.load(BASE + "_oof.npy"), nz(np.load(BASE + "_tst.npy"))
+else:
+    W = {"multiview_noisy:ldaprop2.v4": 1 / 6, "multiview_sweep:ldaprop2.fvsplit": 1 / 3, "multiview_classrel:ldaprop2.v4": 1 / 6}
+    arts.update({t: joblib.load(os.path.join(med, "artifacts", t + ".joblib")) for t in {k.split(":")[0] for k in W}})
+    BO = sum(w * nz(arts[k.split(":")[0]]["oof"][k.split(":")[1]]) for k, w in W.items()) + nz(np.load(os.path.join(ROOT, "arena/graph/oof620_v09.npy"))) / 3
+    BT = sum(w * nz(arts[k.split(":")[0]]["tst"][k.split(":")[1]]) for k, w in W.items()) + nz(np.load(os.path.join(ROOT, "submissions/sub_v10_graph3view_rebuild_proba.npy"))) / 3
 y = arts["multiview_noisy"]["y_checked"]; ids = arts["multiview_noisy"]["test_ids"]
 X = np.hstack([lp.XS, lp.XS2]); cpos = np.flatnonzero(lp.CHK); assert np.array_equal(lp.YALL[cpos], y)
 upos = np.flatnonzero((~lp.CHK) & (lp.YALL >= 0)); Xte = X[lp.NTR:]

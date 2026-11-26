@@ -14,11 +14,12 @@ CL = [f"C{i:02d}" for i in range(1, 42)]
 nz = lambda p: np.clip(p, 1e-9, None) / np.clip(p, 1e-9, None).sum(1, keepdims=True)
 MEM = ["multiview_noisy:ldaprop2.v4", "multiview_noisy:ldaprop2.v4a7", "multiview_sweep:ldaprop2.v4k35",
        "multiview_sweep:ldaprop2.fvsplit", "multiview_classrel:ldaprop2.v4"]
+MEM += [m for m in os.environ.get("EXTRA_MEMBERS", "").split(",") if m]   # e.g. decoupled_T:ldaprop2.v6Tu (six-view runs)
 arts = {t: joblib.load(os.path.join(med, "artifacts", t + ".joblib")) for t in {m.split(":")[0] for m in MEM}}
 y = arts["multiview_noisy"]["y_checked"]; ids = arts["multiview_noisy"]["test_ids"]
 O, T = {}, {}
 for k in MEM:
-    t, m = k.split(":"); n = "M_" + t.split("_")[1] + "_" + m.split(".")[1]; O[n], T[n] = nz(arts[t]["oof"][m]), nz(arts[t]["tst"][m])
+    t, m = k.split(":"); n = "M_" + t + "_" + m.split(".")[1]; O[n], T[n] = nz(arts[t]["oof"][m]), nz(arts[t]["tst"][m]); SRC = globals().setdefault("SRC", {}); SRC[n] = k
 GT = os.environ.get("GRAPH_TAG", "")   # "" = v09 graph; else arena/graph/{oof620,test}_<tag>.npy
 if GT: O["G_graph"], T["G_graph"] = nz(np.load(os.path.join(ROOT, f"arena/graph/oof620_{GT}.npy"))), nz(np.load(os.path.join(ROOT, f"arena/graph/test_{GT}.npy")))
 else: O["G_graph"], T["G_graph"] = nz(np.load(os.path.join(ROOT, "arena/graph/oof620_v09.npy"))), nz(np.load(os.path.join(ROOT, "submissions/sub_v10_graph3view_rebuild_proba.npy")))
@@ -36,7 +37,8 @@ def greedy(idx, steps=25):
         acc += O[c]; cnt[c] += 1; best = max(best, new)
     tot = sum(cnt.values()); return {n: v / tot for n, v in cnt.items() if v}
 mix = lambda w, D: sum(v * D[n] for n, v in w.items())
-top5 = lambda D: sum(D[n] for n in names if n.startswith("M_")) / 5
+T5 = ["M_multiview_noisy_v4", "M_multiview_noisy_v4a7", "M_multiview_sweep_v4k35", "M_multiview_sweep_fvsplit", "M_multiview_classrel_v4"]
+top5 = lambda D: sum(D[n] for n in T5) / 5   # the submitted final_top5 recipe (baseline)
 allidx = np.arange(len(y))
 for n in names: print(f"  {n:28s} OOF uniform {score(O[n], allidx):.4f}")
 print(f"  {'final_top5 average':28s} OOF uniform {score(top5(O), allidx):.4f}")
@@ -46,6 +48,8 @@ for tr, va in StratifiedKFold(5, shuffle=True, random_state=42).split(y, y):
 d = np.array(nest) - np.array(base)
 print(f"NESTED uniform: member blend {np.mean(nest):.4f} vs top5 {np.mean(base):.4f}  gain {d.mean():+.4f}  per fold {np.round(d, 4)}")
 w = greedy(allidx); print("full-data weights:", {k: round(v, 3) for k, v in w.items()}, f"in-sample {score(mix(w, O), allidx):.4f}")
+import json; json.dump({(SRC.get(k, k)): v for k, v in w.items()}, open(out.replace(".csv", "_weights.json"), "w"), indent=1)
+np.save(out.replace(".csv", "_oof.npy"), mix(w, O)); np.save(out.replace(".csv", "_tst.npy"), nz(mix(w, T)))
 P = sinkhorn_balance(nz(mix(w, T)), strength=0.5)
 sub = pd.read_csv(os.path.join(med, "final", "final_top5_uniform_bal0.5.csv")).set_index("id").label.loc[ids]
 R = np.zeros_like(P)
