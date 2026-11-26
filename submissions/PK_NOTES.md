@@ -14,3 +14,20 @@ the original `_X2_all.npy` builder was not committed. Its probabilities are save
 | `sub_pk02b_fuse_top5_graph_a0.25.csv` | same, a=0.25 | 7.2% |
 
 None of the fusions can be validated offline, because final_top5 has no OOF probabilities on the same folds.
+
+## pk03: validated blend (final_top5 rebuilt + v09 graph on identical folds)
+
+final_top5 was rebuilt with medhansh's `run.py` (the 3 runs in `medhansh/README.md`; equal average of the 5 members).
+The rebuilt test top-1 matches the submitted CSV on 95.0% of clips. The graph OOF on all 620 checked clips uses
+`arena/graph/oof620.py` with run.py's folds (StratifiedKFold(5, shuffle, 42)).
+`src/fit_blend_top5_graph.py` searches the blend weight and runs the honesty checks:
+
+| | OOF uniform MAP@3 (620 checked) |
+|---|---|
+| final_top5 (rebuilt) | 0.8678 |
+| v09 graph | 0.8560 |
+| linear blend w=0.45 (in-sample best) | 0.8758 (+0.008; bootstrap 95% CI −0.0005..+0.0169) |
+| **nested** (weight picked on 4 folds, scored on the 5th) | 0.8693 vs 0.8678, **+0.0015**; per fold −0.020..+0.015 |
+
+`sub_pk03_top5graph_lin0.45_bal0.5.csv` uses Sinkhorn balance at 0.5, as final_top5 does. Top-1 changed vs the submitted final_top5: 6.2%.
+The honest expected gain is small (about +0.002 to +0.008) and within public-LB noise.
