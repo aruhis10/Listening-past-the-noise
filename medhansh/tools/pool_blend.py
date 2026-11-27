@@ -15,7 +15,7 @@ ldaprop2 model whose out-of-fold score is at least --auto-min).
 Test files: Sinkhorn balance 0.5, then +anchor * [1, .45, .25] toward the ranks of the
 anchor submission (pk07 used the submitted final_top5 with anchor 0.05).
 
-    python -I tools/pool_blend.py --graph cache/v09 --extra auto --out submissions/sub_pk08.csv \
+    python -I tools/pool_blend.py --graph cache/v09 --extra auto --out submissions/r5_all28.csv \
         --compare <team-repo>/submissions/sub_pk07_pool14_blend.csv
 """
 import argparse
@@ -49,7 +49,7 @@ ap.add_argument("--auto-min", type=float, default=0.86)
 ap.add_argument("--anchor-csv", default="submissions/final_top5_uniform_bal0.5.csv")
 ap.add_argument("--anchor", type=float, default=0.05)
 ap.add_argument("--balance", type=float, default=0.5)
-ap.add_argument("--out", default="submissions/sub_pk08.csv")
+ap.add_argument("--out", default="submissions/pool_blend.csv")
 ap.add_argument("--compare", nargs="*", default=[], help="CSV files to report top-1 agreement with")
 ap.add_argument("--boot", type=int, default=2000)
 a = ap.parse_args()

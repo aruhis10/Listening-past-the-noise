@@ -61,6 +61,11 @@ Both bigger pools fail, so neither was submitted. With more members, greedy sele
 the 4 training folds better (in-sample up to 0.894) but does worse on the held-out fold. The
 blend is saturated, and pk07 stays the team's best candidate.
 
+Prajeet found the same independently (his pk08 notes: greedy over a bigger pool, nested 0.8796
+and 0.8778). He then averaged v4ust over 5 to 9 seeds with no fitted weights (his pk08 and
+pk09 files): 0.8860–0.8871 out of fold alone, 0.8874–0.8891 mixed 0.6/0.4 with the v09 graph.
+My output files from this round are named `r5_*` so they don't clash with his pk numbers.
+
 My runs of pk07's members score 0.003–0.0125 higher out of fold than Prajeet's re-runs with
 the same settings (v4u: 0.8775 vs 0.8650). The cause is probably different feature caches or
 library versions. So my pk07-pool score (0.8824) and his (0.8795) are not directly comparable.
