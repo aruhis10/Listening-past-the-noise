@@ -273,6 +273,34 @@ md(r"""
 - **Only gains confirmed on a separate holdout (and then the LB)** were trustworthy.
 """)
 
+md(r"""
+## 8. Capabilities and limitations of the best model (V3)
+
+**Capabilities:**
+- It scores **0.877 public MAP@3** using only classical methods: LDA projections, kNN graphs, label propagation, LogReg, GMM/k-means encoders.
+- **It is robust to label noise.** Propagation is seeded mainly by verified clips, and noisy labels enter only at reliability-scaled weights.
+- **It uses the structure of the test set.** The model is transductive: similar test clips reinforce each other.
+- **Its parts are interpretable.** Every component is a linear projection or a neighbourhood vote, so a wrong prediction can be traced back to the training clips near it.
+
+**Limitations:**
+- **It is weak on a few classes.** C34, C26, C39, C04 and C35 stay at about 0.2–0.6 MAP@3, and their verified examples (10 each, except C39) are too few to fit a reliable projection.
+- **Muffled, band-limited recordings** score about 0.1 below full-band ones.
+- **Being transductive means the graph is refitted at inference.** That is fast (about 1.5 min), but test-time predictions depend on which other test clips are present.
+- **Offline validation is noisy and prone to selection bias.** It has only 434–620 verified clips, so small CV gains (< 0.01) did not reliably carry over to the leaderboard.
+- **Inference is costly:** about 9 min on 18 CPUs, because of the 9-seed bag and the feature extraction. That is longer on Kaggle's 4 cores.
+""")
+
+md(r"""
+## 9. Individual contributions
+Each member's work is recorded in their own git commits on `main`. `git log --author=<name>` lists them.
+
+| Member | GitHub | Contributions |
+|---|---|---|
+| Aruhi (group representative) | `aruhis10` | Repository and Kaggle setup, contest summary and EDA. The fair offline evaluation setup (sandbox, secret holdout, out-of-fold protocol, gates). Agents A–K across three rounds, with critique, GBM, duration and preprocessing studies. Submissions **v01–v09**, including **V1 (v01)**. Error analysis (muffled recordings, confusions, listening lists). The friend-pipeline tree ladder and EM noise models. **Transductive graph label propagation (v07–v09), i.e. V2 (v08)** and the graph component of V3. Repository restructure and this notebook. |
+| Medhansh | `medsdeds` | The multi-view LDA label-propagation pipeline (`medhansh/p4`): decoupled LDA/seed weights, trimmed-audio views, self-training, class balancing, many ablation rounds (kernel LDA, CQT, graph cleaning, seed bags, patch views). Submissions **v10–v14** (0.866–0.870). The final training and inference notebooks (`solution/01_*`, `02_*`, `final_pipeline.py`), and the Kaggle setup of the final run. |
+| Prajeet | `prajeetk` (commits appear as `prajeetk17606-gif`) | Blend and fusion studies (pk00–pk09): rank and probability fusion, pair specialists, a 14-model pool, a muffled-clip investigation, and **seed bags with full-data refits**. **pk09a = V3 / sub-v16 (0.87728)**. |
+""")
+
 
 def run_cells(cells):
     cwd = os.getcwd(); os.chdir(os.path.join(ROOT, "solution")); g = {"__name__": "__main__"}; out_cells = []; n = 0

@@ -10,9 +10,9 @@ This is our entry for an ML course Kaggle competition (`project4`): **41-class a
 ## Team
 | Member | GitHub | Main contribution |
 |---|---|---|
-| Aruhi (representative) | @aruhis10 | EDA, evaluation arena (agents A–K), error analysis, graph label propagation v07–v09 |
-| Medhansh | — | Multi-view LDA label-propagation pipeline (v10–v14), final training and inference notebooks |
-| Prajeet | — | Blend and fusion studies, seed bags (pk00–pk09); pk09a = final submission |
+| Aruhi (representative) | `aruhis10` | EDA, evaluation arena (agents A–K), error analysis, graph label propagation v07–v09 |
+| Medhansh | `medsdeds` | Multi-view LDA label-propagation pipeline (v10–v14), final training and inference notebooks |
+| Prajeet | `prajeetk` (commits as `prajeetk17606-gif`) | Blend and fusion studies, seed bags (pk00–pk09); pk09a = final submission |
 
 TA: Parth (`krinew`)
 
