@@ -38,6 +38,33 @@ The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (�
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
 set, decides the final ranking.
 
+## Round 7: bigger seed bags and the patch-view graph on pk09a's recipe (no clear gain, not submitted)
+
+pk09a (sub-v16, public 0.87728) is the team's final submission. The course instructions (§4)
+say only the final Kaggle submission before the deadline is evaluated. A replacement therefore
+has to be clearly better, because it cannot be undone.
+
+I rebuilt pk09a's recipe on this machine with `tools/run_bag.py`. It runs v4ust with feature seeds
+42 and 1–8, re-fitting the bag-of-frames codebook and Fisher-vector GMM for each seed, with folds
+fixed at 42. Its test file (`tools/fixed_mix_sub.py`) matches pk09a on 99.0% of top-1 labels.
+
+| Candidate (0.6 × bag + 0.4 × graph) | Class-balanced MAP@3 | vs 9-seed bag + v09 | Folds better |
+|---|---|---|---|
+| 1 seed + v09 graph | 0.8850 | −0.0035 | — |
+| **9-seed bag + v09 graph (pk09a's recipe)** | **0.8884** | — | — |
+| 9-seed bag + v09 graph with the patch view | 0.8910 | +0.0025 | 3 of 5 (2 equal) |
+| 9-seed bag + average of the two graphs | 0.8893 | +0.0009 | 2 of 5 |
+| 17-seed bag + v09 graph | 0.8885 | +0.0001 | 1 of 5 |
+| 17-seed bag + v09 graph with the patch view | 0.8889 | +0.0005 | 2 of 5 |
+| 9-seed bag with the patch view in every model + patch-view graph | 0.8893 | +0.0009 | 2 of 5 |
+
+- **Seed bags:** bagging over feature seeds is the one clear effect. v4ust alone goes from 0.8773
+  with 1 seed to 0.8885 with 9 seeds, better in 4 of 5 folds. Going past 9 seeds gains nothing more.
+- **Patch-view graph:** its +0.0025 with 9 seeds falls to +0.0005 with 17 seeds, so most of it is
+  noise.
+- **Decision:** none passes the rule (+0.005, 4 of 5 folds, P ≥ 0.9). The best one changes only
+  1.4% of pk09a's top-1 labels, so none was submitted.
+
 ## Round 6: patch features, other model families, full balancing (no gain, not submitted)
 
 The target is Prajeet's pk08g (public 0.87376): a v4ust seed bag mixed 0.6 with Aruhi's v09 graph
