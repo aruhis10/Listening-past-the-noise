@@ -30,6 +30,41 @@ The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (�
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
 set, decides the final ranking.
 
+## Round 5: adding my models to Prajeet's pk07 blend (no gain, not submitted)
+
+Prajeet's pk07 (`prajeet/blend-fusion`, public 0.87236, the team's best) picks blend weights
+by greedy selection over 14 models scored on identical folds. The weights are chosen on 4
+folds and scored on the 5th. The pool is the 5 final_top5 members, 8 of my six-view-era
+models and Aruhi's v09 graph.
+
+I rebuilt the v09 graph from his branch in a separate checkout, leaving the branch unchanged:
+
+- `tools/pk_graph_inputs.py` writes the F and T views from my agent-F caches.
+- The team's `arena/clean/extract.py --pad zero` and `arena/graph/build_C.py` make the C view.
+- `tools/pk_graph_oof.py` runs `arena/graph/lp.py` with the v09 settings on run.py's folds.
+
+The rebuild matches his: out of fold 0.8513 plain and 0.8560 class-balanced, the same as his
+notes. Its test top-1 equals `sub_pk00_graph3view_rebuild.csv` on 99.9% of clips.
+
+`tools/pool_blend.py` runs his procedure on two pools on the same folds. It compares them
+fold by fold and with a paired bootstrap over clips. The rule was fixed before running: a
+bigger pool must win in at least 4 of 5 folds, with P(better) ≥ 0.9 and a mean gain of at
+least +0.003.
+
+| Pool | Nested class-balanced MAP@3 | vs pk07's pool | Folds better | P(better) |
+|---|---|---|---|---|
+| pk07's 14 members (my runs of them) | 0.8824 | — | — | — |
+| + all 28 other 5-fold models scoring ≥ 0.86 out of fold | 0.8802 | −0.0021 | 2 of 5 | 0.32 |
+| + 3 new ideas (checked weight 3, recording-chain view, LP↔LDA loop) | 0.8813 | −0.0010 | 2 of 5 | 0.40 |
+
+Both bigger pools fail, so neither was submitted. With more members, greedy selection fits
+the 4 training folds better (in-sample up to 0.894) but does worse on the held-out fold. The
+blend is saturated, and pk07 stays the team's best candidate.
+
+My runs of pk07's members score 0.003–0.0125 higher out of fold than Prajeet's re-runs with
+the same settings (v4u: 0.8775 vs 0.8650). The cause is probably different feature caches or
+library versions. So my pk07-pool score (0.8824) and his (0.8795) are not directly comparable.
+
 ## Round 4: deep dive (none beat the six-view decoupled model's 0.8823)
 
 | Idea | Class-balanced MAP@3 | Verdict |
