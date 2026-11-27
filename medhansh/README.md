@@ -7,17 +7,24 @@
 | `sub-v10-2026-11-26` | `final/final_top5_uniform_bal0.5.csv` (four-view propagation, top-5 average) | **0.87025** |
 | `sub-v11-2026-11-26` | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | 0.86954 |
 | `sub-v12-2026-11-26` | `final/final_top13_uniform_bal0.5.csv` (equal average of the v10 + v11 members) | 0.86814 |
+| `sub-v14-2026-11-27` | `final/lc_10fold_uniform_bal0.5.csv` (decoupled six-view propagation, 10-fold CV models averaged) | 0.86603 |
 
-Across the three submissions, better offline scores came with slightly lower public scores:
+Tags follow Kaggle submission order. v13 is left for Prajeet's `sub_pk07_pool14_blend.csv`
+(public 0.87236, the team's best so far), which reached Kaggle three minutes before v14.
+
+Across the four submissions, better offline scores came with lower public scores:
 
 | Submission | Offline class-balanced MAP@3 | Public LB |
 |---|---|---|
 | v10 | 0.874 | 0.87025 |
 | v11 | 0.8825 | 0.86954 |
 | v12 | 0.8837 | 0.86814 |
+| v14 | 0.8891 (10-fold; the same model scores 0.8823 with 5 folds) | 0.86603 |
 
-The public spread is 0.002, well inside the public LB's sampling noise (about ±0.01). The
-models disagree on only 2–7% of clips, so it is not evidence either way.
+The public spread is 0.004. Each step is inside the public LB's sampling noise (about ±0.01),
+and the models disagree on only 2–9% of clips. But four results in a row point the same way,
+so offline gains measured on the 620 checked clips (which also guided the model choices)
+should not be expected to carry over to the test set.
 
 The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (−0.0007).
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
@@ -47,8 +54,8 @@ Notes on three of these:
 - **No near-duplicates.** Test-to-train nearest-neighbour similarity matches train-to-train
   (p99 about 0.95, none above 0.98).
 
-Next submission candidate: `final/lc_10fold_uniform_bal0.5.csv`. It is the six-view decoupled
-model run with 10-fold CV: class-balanced 0.8891 and plain 0.8825 on the 620 checked clips,
+Submitted as sub-v14 (public LB 0.86603): `final/lc_10fold_uniform_bal0.5.csv`. It is the
+six-view decoupled model run with 10-fold CV: class-balanced 0.8891 and plain 0.8825 on the 620 checked clips,
 with test predictions averaged over 10 models each trained on 90% of them. It agrees with
 sub-v10 on 91% of top-1 labels and with sub-v11 on 95%.
 
