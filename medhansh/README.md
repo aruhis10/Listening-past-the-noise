@@ -1,5 +1,10 @@
 # Medhansh's pipeline for ML Project 4 ("Listening Past the Noise")
 
+**Final model notebooks:** `../notebooks/` (`01_train_final.ipynb` saves the training artifacts, and
+`02_inference_final.ipynb` runs the same feature extraction on the test clips and writes `submission.csv`).
+They reproduce sub-v16 (pk09a, public 0.87728) from raw audio. Training takes 24 min and inference 9.0 min on
+18 CPUs, and the output matches the submitted file on 98.6% of top-1 labels. See `../notebooks/README.md`.
+
 ## Submissions
 
 | Tag | File | Public LB |
