@@ -1,0 +1,11 @@
+# Only libraries on the ML Project 4 allow-list.
+numpy
+pandas
+scipy
+scikit-learn
+lightgbm
+xgboost
+catboost
+librosa
+soundfile
+joblib
