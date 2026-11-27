@@ -8,9 +8,17 @@
 | `sub-v11-2026-11-26` | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | 0.86954 |
 | `sub-v12-2026-11-26` | `final/final_top13_uniform_bal0.5.csv` (equal average of the v10 + v11 members) | 0.86814 |
 | `sub-v14-2026-11-27` | `final/lc_10fold_uniform_bal0.5.csv` (decoupled six-view propagation, 10-fold CV models averaged) | 0.86603 |
+| `sub-v16-2026-11-27` | Prajeet's `submissions/sub_pk09a_bag9_graph.csv` (`prajeet/blend-fusion` 93b5150), submitted from my account | **0.87728** |
 
-Tags follow Kaggle submission order. v13 is left for Prajeet's `sub_pk07_pool14_blend.csv`
-(public 0.87236, the team's best so far), which reached Kaggle three minutes before v14.
+Tags follow Kaggle submission order. v13 and v15 are left for Prajeet's
+`sub_pk07_pool14_blend.csv` (public 0.87236) and `sub_pk08g_seedbag_graph.csv` (0.87376), which
+he submitted from his own account.
+
+v16 is Prajeet's pk09a: his v4ust seed bag of 9 mixed 0.6 with the v09 graph at 0.4, with fixed
+weights and 0.8874 out of fold. Prajeet could no longer submit, so on 27 Nov it went in from my
+account. It scored 0.87728, the team's best (+0.0035 over pk08g), and moved group_21 to 4th on the
+public leaderboard. The tag points at his commit 93b5150, which holds the file and
+`src/run_full_bag.sh`.
 
 Across the four submissions, better offline scores came with lower public scores:
 
@@ -85,7 +93,8 @@ pk08g's mix:
 unchanged. The seed-to-seed spread in Prajeet's bags therefore comes from re-fitting the
 bag-of-frames codebook and the Fisher-vector GMM.
 
-Nothing passed the rule, so nothing was submitted. pk08g stays the team's best.
+Nothing from this round passed the rule, so none of it was submitted. Prajeet's pk09a was
+submitted afterwards (sub-v16, public 0.87728; see Submissions).
 
 ## Round 5: adding my models to Prajeet's pk07 blend (no gain, not submitted)
 
