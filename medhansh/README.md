@@ -13,7 +13,8 @@ They reproduce sub-v16 (pk09a, public 0.87728) from raw audio. Training takes 24
 | `sub-v11-2026-11-26` | `final/final_top8_uniform_bal0.5.csv` (decoupled six-view propagation, top-8 average) | 0.86954 |
 | `sub-v12-2026-11-26` | `final/final_top13_uniform_bal0.5.csv` (equal average of the v10 + v11 members) | 0.86814 |
 | `sub-v14-2026-11-27` | `final/lc_10fold_uniform_bal0.5.csv` (decoupled six-view propagation, 10-fold CV models averaged) | 0.86603 |
-| `sub-v16-2026-11-27` | Prajeet's `submissions/sub_pk09a_bag9_graph.csv` (`prajeet/blend-fusion` 93b5150), submitted from my account | **0.87728** |
+| `sub-v16-2026-11-27` | Prajeet's `submissions/sub_pk09a_bag9_graph.csv` (`prajeet/blend-fusion` 93b5150), submitted from my account | 0.87728 |
+| `sub-v17-2026-11-27` | `final/sub_v17_notebook_inference.csv`: the output of `notebooks/02_inference_final.ipynb` (pk09a's recipe, from raw audio with `01_train_final.ipynb`'s artifacts). **Team's final submission.** | **0.87728** |
 
 Tags follow Kaggle submission order. v13 and v15 are left for Prajeet's
 `sub_pk07_pool14_blend.csv` (public 0.87236) and `sub_pk08g_seedbag_graph.csv` (0.87376), which
@@ -24,6 +25,13 @@ weights and 0.8874 out of fold. Prajeet could no longer submit, so on 27 Nov it 
 account. It scored 0.87728, the team's best (+0.0035 over pk08g), and moved group_21 to 4th on the
 public leaderboard. The tag points at his commit 93b5150, which holds the file and
 `src/run_full_bag.sh`.
+
+v17 is the team's final Kaggle submission (27 Nov, 23:19 IST). It is the `submission.csv` written by the
+final notebooks in `../notebooks/`, which follow the course's pre-deadline instructions. The training
+notebook saves its artifacts, and the inference notebook uses the same feature-extraction code and is
+timed. The notebooks rebuild pk09a's recipe from raw audio, matching v16 on 98.6% of top-1 labels, and
+v17 scored the same public 0.87728. The training notebook also ran on Kaggle (`p4-final-01-train`, Save &
+Run All, artifacts as its output).
 
 Across the four submissions, better offline scores came with lower public scores:
 
