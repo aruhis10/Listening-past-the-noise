@@ -21,12 +21,23 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--wt", required=True)
 ap.add_argument("--out", default="cache/v09")
 ap.add_argument("--set", nargs="*", default=[], help="key=value overrides of the v09 settings")
+ap.add_argument("--add-view", nargs="*", default=[],
+                help="NAME=file.joblib (run.py --extra format): register an extra one-letter view, "
+                     "e.g. K=cache/skm_w8_k1024.joblib, then use it with --set view=F+C+T+K")
 a = ap.parse_args()
 
 sys.modules["gate"] = types.ModuleType("gate")  # lp imports it only for its own CLI runs
 sys.path.insert(0, os.path.join(a.wt, "arena", "sandbox"))
 sys.path.insert(0, os.path.join(a.wt, "arena", "graph"))
+import joblib  # noqa: E402
 import lp  # noqa: E402
+
+for item in a.add_view:  # extra views live in memory only; the checkout is not written to
+    name, path = item.split("=", 1)
+    ex = joblib.load(path)
+    assert list(ex["train_ids"]) + list(ex["test_ids"]) == [str(i) for i in lp.IDS], f"{path}: node order"
+    lp.VIEWS[name] = lp._std(np.vstack([ex["Xtr"], ex["Xte"]]))
+    print(f"view {name}: {lp.VIEWS[name].shape} from {path}", flush=True)
 
 cfg = dict(lp.DEF, tag="v09", lam=0.05, rel=1, k=10, alpha=0.8, gamma=0.3, mu=1.0,
            view="F+C+T", pview="F")

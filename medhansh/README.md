@@ -30,6 +30,63 @@ The top-8 model's offline gain (+0.0075 nested) did not show on the public LB (�
 That is within the public LB's sampling noise. The private LB, which is the rest of the test
 set, decides the final ranking.
 
+## Round 6: patch features, other model families, full balancing (no gain, not submitted)
+
+The target is Prajeet's pk08g (public 0.87376): a v4ust seed bag mixed 0.6 with Aruhi's v09 graph
+at 0.4. The rule was fixed before running. A candidate must beat that recipe on the same folds
+by at least +0.005 class-balanced MAP@3 out of fold, win in at least 4 of 5 folds, and reach
+P(better) ≥ 0.9 in a paired bootstrap (`tools/fold_compare.py`). External datasets and
+pretrained models are not allowed (CONTEST.md §6), so this round uses only the competition audio
+and the allowed libraries.
+
+**Spherical k-means patch features** (`tools/skm_features.py`). This is the unsupervised feature
+learning of Dieleman & Schrauwen (2013), Stowell & Plumbley (2014) and Salamon & Bello (2015):
+
+- 40-band log-mel, cut into 8-frame patches (about 190 ms).
+- PCA whitening keeps 89 of 320 dims (99% of the variance).
+- 1,024 centroids are learned without labels from 218k patches of training clips.
+- Triangle activations are pooled by mean and 95th percentile, giving 2,048 numbers per clip.
+- All 7,196 clips take 2.3 minutes.
+
+| Candidate (pk08g recipe: 0.6 × model + 0.4 × graph) | Class-balanced MAP@3 | vs base | Folds better | P(better) |
+|---|---|---|---|---|
+| base: v4ust + v09 graph (my runs) | 0.8850 | — | — | — |
+| v4ust + v09 graph with the patch view (`cache/v09K`) | 0.8855 | +0.0005 | 3 of 5 | 0.59 |
+| v4ust with the patch view + v09 graph | 0.8825 | −0.0024 | 2 of 5 | 0.19 |
+| both with the patch view | 0.8843 | −0.0006 | 4 of 5 | 0.42 |
+
+On its own, the patch view helps each component:
+
+- As a fifth view, it lifts v4ust from 0.8773 to 0.8823.
+- As a fourth view, it lifts the v09 graph from 0.8560 to 0.8633 (`tools/pk_graph_oof.py --add-view K=...`).
+
+In the mix the gain disappears, which suggests the mix already carries that information.
+
+**Other model families in the mix** (`tools/mix3_nested.py`). The weight is chosen from 0–0.3 on 4
+folds and scored on the 5th:
+
+| Added model | Alone | Nested change vs the mix |
+|---|---|---|
+| LogReg on our features + Fisher vectors | 0.8336 | −0.0022 (0 of 5 folds better) |
+| LogReg on our features + Fisher vectors + patch features | 0.8323 | −0.0002 (2 of 5) |
+| Multi-view LDA-kNN | 0.8555 | 0 (weight 0 in every fold) |
+| LDA-kNN on team F | 0.8183 | −0.0025 |
+
+**Full class balancing.** This was simulated on test-sized resamples of the checked clips with
+pk08g's mix:
+
+- Sinkhorn strength 1 instead of 0.5 gains +0.003 if the test set is exactly balanced.
+- It gains +0.002 if the test counts are multinomial around uniform.
+- It loses 0.0015 if the test set is mildly unbalanced.
+- Hard top-1 quotas lose 0.012–0.023 unless the balance is exact.
+
+**Seeds.** With the features fixed, five model seeds give identical scores. This uses the new
+`run.py --feature-seed 42 --fold-seed 42` options; both default to `--seed`, so earlier runs are
+unchanged. The seed-to-seed spread in Prajeet's bags therefore comes from re-fitting the
+bag-of-frames codebook and the Fisher-vector GMM.
+
+Nothing passed the rule, so nothing was submitted. pk08g stays the team's best.
+
 ## Round 5: adding my models to Prajeet's pk07 blend (no gain, not submitted)
 
 Prajeet's pk07 (`prajeet/blend-fusion`, public 0.87236, the team's best) picks blend weights

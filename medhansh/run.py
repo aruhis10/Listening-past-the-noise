@@ -78,6 +78,11 @@ def parse_args():
     ap.add_argument("--pseudo-thr", type=float, default=0.9)
     ap.add_argument("--w-pseudo", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--fold-seed", type=int, default=None,
+                    help="random_state of the CV folds (default: --seed); fix it to bag model seeds "
+                         "on identical folds")
+    ap.add_argument("--feature-seed", type=int, default=None,
+                    help="seed of the bag-of-frames codebook and Fisher-vector GMM (default: --seed)")
     ap.add_argument("--fast", action="store_true", help="tiny models, for smoke tests")
     ap.add_argument("--tag", default=None)
     ap.add_argument("--n-jobs", type=int, default=-1)
@@ -171,23 +176,24 @@ def main():
     if a.features_only:
         print(f"[features] cached: train {Xtr.shape}, test {Xte.shape}")
         return
+    fseed = a.seed if a.feature_seed is None else a.feature_seed
     if not a.no_bof:
-        bof_file = f"cache/{key}_bof_{F.FEATURE_VERSION}_s{a.seed}.joblib"
+        bof_file = f"cache/{key}_bof_{F.FEATURE_VERSION}_s{fseed}.joblib"
         if os.path.exists(bof_file):
             btr, bte = joblib.load(bof_file)
         else:
-            cb = F.FrameCodebook(seed=a.seed).fit(fr_tr)  # unsupervised, train audio only
+            cb = F.FrameCodebook(seed=fseed).fit(fr_tr)  # unsupervised, train audio only
             btr, bte = cb.transform(fr_tr), cb.transform(fr_te)
             joblib.dump((btr, bte), bof_file)
         Xtr = np.hstack([Xtr, btr])
         Xte = np.hstack([Xte, bte])
     if a.fv:
-        fv_file = f"cache/{key}_fv{a.fv}_{F.FEATURE_VERSION}_s{a.seed}.joblib"
+        fv_file = f"cache/{key}_fv{a.fv}_{F.FEATURE_VERSION}_s{fseed}.joblib"
         if os.path.exists(fv_file):
             ftr, fte = joblib.load(fv_file)
         else:
             t = time.time()
-            fv = F.fisher_vectors(fr_tr + fr_te, k=a.fv, seed=a.seed, fit_frames=fr_tr)
+            fv = F.fisher_vectors(fr_tr + fr_te, k=a.fv, seed=fseed, fit_frames=fr_tr)
             ftr, fte = fv[: len(fr_tr)], fv[len(fr_tr):]
             joblib.dump((ftr, fte), fv_file)
             print(f"[features] Fisher vectors K={a.fv}: {ftr.shape[1]} dims in {time.time() - t:.0f}s")
@@ -268,7 +274,7 @@ def main():
         return
 
     folds = min(a.folds, int(np.bincount(yc, minlength=c).min()))
-    skf = StratifiedKFold(folds, shuffle=True, random_state=a.seed)
+    skf = StratifiedKFold(folds, shuffle=True, random_state=a.seed if a.fold_seed is None else a.fold_seed)
     oof = {m: np.zeros((len(yc), c)) for m in models}
     tst = {m: np.zeros((len(Xte), c)) for m in models}
     hold_cv = {m: np.zeros((len(yh), c)) for m in models}
