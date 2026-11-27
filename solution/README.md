@@ -5,6 +5,7 @@ feature extraction for training and inference, and time a full inference run on 
 
 | File | What it does |
 |---|---|
+| **`final_3_versions.ipynb`** | **The course deliverable.** Code that produces the CSVs of the three selected versions: V1 v01 (LB 0.842), V2 v08 (0.857), V3 v16 (0.877). Also the data analysis, intermediate results, error analysis and analysis of the improvements. It is built and executed by `build_final_notebook.py`. |
 | `01_train_final.ipynb` | Training. Extracts every feature of the 5,604 training clips and fits the unsupervised frame encoders (one bag-of-frames codebook and one Fisher-vector GMM per feature seed). Saves everything inference needs to `artifacts/` with `joblib`. |
 | `02_inference_final.ipynb` | Inference. Loads the artifacts and extracts the 1,592 test clips' features with **the same functions**. Runs the final model and writes `submission.csv`. Times the whole run and compares the result with the submitted file. |
 | `final_pipeline.py` | The shared code both notebooks call: feature extraction, models, post-processing. |

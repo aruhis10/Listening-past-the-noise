@@ -19,7 +19,7 @@ TA: Parth (`krinew`)
 ## Repository layout
 | Folder | Contents |
 |---|---|
-| [`solution/`](solution/) | **The final model.** `01_train_final.ipynb` (training, saves artifacts), `02_inference_final.ipynb` (inference on test → `submission.csv`), `final_pipeline.py` (shared feature code), README with Kaggle steps and timing. |
+| [`solution/`](solution/) | **The final model.** `final_3_versions.ipynb` is the course deliverable: 3 versions, data and error analysis, analysis of improvements. `01_train_final.ipynb` (training, saves artifacts), `02_inference_final.ipynb` (inference on test → `submission.csv`), `final_pipeline.py` (shared feature code), README with Kaggle steps and timing. |
 | [`iterations/`](iterations/) | Index of every version v00–v16 (idea, author, code location, LB) and of the unsubmitted experiments, plus notes (`notes/EDA.md`, `notes/ARENA_RESULTS.md`). |
 | `arena/` | Aruhi's experiment code: features, agents A–K, blends, graph propagation, diagnostics. Some of it is imported by `solution/`. |
 | `medhansh/` | Medhansh's pipeline package (`p4/`), tools and results. Imported by `solution/`. |
