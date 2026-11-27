@@ -1,4 +1,4 @@
-# Final model notebooks (Kaggle sub-v16, public LB 0.87728)
+# Final solution: Kaggle sub-v16, public LB 0.87728
 
 These notebooks follow the course's pre-deadline instructions: save the trained artifacts, use identical
 feature extraction for training and inference, and time a full inference run on the test set.
@@ -39,7 +39,7 @@ library versions that differ from Prajeet's machine, where pk09a was made.
 
 ## Running
 
-**Locally:** run from `notebooks/`, with the competition data in `<repo>/data` (git-ignored). Run the
+**Locally:** run from `solution/`, with the competition data in `<repo>/data` (git-ignored). Run the
 training notebook, then the inference notebook. Outputs go to `<repo>/work/final/` (git-ignored).
 
 **On Kaggle** (set up on Medhansh's account):
@@ -58,3 +58,13 @@ have 4 cores, so expect the runs to take several times longer than the table abo
 
 Only allowed libraries are used (numpy, pandas, scipy, scikit-learn, librosa, soundfile, joblib), with no
 external data and no pretrained models.
+
+## How this meets the submission guidelines
+| Guideline | How we meet it |
+|---|---|
+| Save the trained artifacts to `/kaggle/working/` | `01_train_final.ipynb` saves the features, fitted encoders (codebooks and Fisher-vector GMMs), labels and `checked` flags to `/kaggle/working/artifacts/` with `joblib`. Then **Save Version → Save & Run All**. |
+| Don't retrain at the last moment | Training-side work (feature extraction, encoder fits) is saved once. The label-propagation models are transductive (the graph spans train + test clips), so their light fits (LDA, kNN graph, LogReg prior) necessarily run in the inference notebook. They are covered by the timed test run. |
+| Time a full inference run | 9.0 min on an 18-CPU machine. Kaggle CPU notebooks have 4 cores, so expect several times longer. Do the test run well before the deadline. |
+| Identical feature extraction | Both notebooks call the same functions in `final_pipeline.py`, which in turn calls the team extractors (`arena/featurize.py`, `arena/prep/featurize_trim.py`, `arena/agent_F/feats.py`, `arena/clean/extract.py`, `medhansh/p4/`). |
+
+**Folder note:** the final pipeline imports `arena/` and `medhansh/` from the repo root by path, so those folders stay where they are. The other attempts are indexed in [`../iterations/`](../iterations/).

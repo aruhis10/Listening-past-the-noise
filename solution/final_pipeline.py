@@ -1,7 +1,7 @@
 """Shared code for the final model, used by BOTH notebooks:
 
-    notebooks/01_train_final.ipynb      training: features of the training clips, fitted encoders -> artifacts
-    notebooks/02_inference_final.ipynb  inference: identical feature extraction on the test clips, the
+    solution/01_train_final.ipynb      training: features of the training clips, fitted encoders -> artifacts
+    solution/02_inference_final.ipynb  inference: identical feature extraction on the test clips, the
                                         transductive models, post-processing -> submission.csv
 
 Every feature is computed by the same function here for training and test clips, so the inference notebook
@@ -165,14 +165,14 @@ def nz(p):
 
 
 def graph_test_probs(work_dir, data_dir, Fall, Call, Tall, ids_all, n_train):
-    """Aruhi's v09 graph (arena/graph/lp.py, vendored unchanged in notebooks/vendor): one LDA kNN graph per view
+    """Aruhi's v09 graph (arena/graph/lp.py, vendored unchanged in solution/vendor): one LDA kNN graph per view
     (F, C, T), averaged, label spreading over train + test, settings of src/predict_v09_graph.py."""
     root = os.path.join(work_dir, "graph_root")
     g = os.path.join(root, "arena", "graph")
     os.makedirs(g, exist_ok=True)
     os.makedirs(os.path.join(root, "arena", "sandbox"), exist_ok=True)
     os.makedirs(os.path.join(root, "data"), exist_ok=True)
-    vend = os.path.join(REPO, "notebooks", "vendor", "arena")
+    vend = os.path.join(REPO, "solution", "vendor", "arena")
     shutil.copy(os.path.join(vend, "graph", "lp.py"), g)
     shutil.copy(os.path.join(vend, "sandbox", "kit.py"), os.path.join(root, "arena", "sandbox"))
     for split in ("train", "test"):

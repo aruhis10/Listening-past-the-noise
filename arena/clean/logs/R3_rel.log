@@ -1,0 +1,28 @@
+R3_rel {'pad': 'repeat', 'groups': 'base+mod+bw', 'model': 'lgb', 'wc': 10.0, 'beta': 0.0, 'noise': False, 'rel': True, 'seeds': 1, 'rounds': [300, 600], 'r0': False}
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:110: UserWarning: Features [664] are constant.
+  warnings.warn("Features %s are constant." % constant_features_idx, UserWarning)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:111: RuntimeWarning: invalid value encountered in divide
+  f = msb / msw
+[R3_rel] fold 0: 1056 feats, 5331 rows {'rel_mean': 0.424, 'top1_agree': 0.305} | r300:0.749 r600:0.755 (405s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:110: UserWarning: Features [664] are constant.
+  warnings.warn("Features %s are constant." % constant_features_idx, UserWarning)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:111: RuntimeWarning: invalid value encountered in divide
+  f = msb / msw
+[R3_rel] fold 1: 1053 feats, 5331 rows {'rel_mean': 0.411, 'top1_agree': 0.297} | r300:0.776 r600:0.784 (683s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:110: UserWarning: Features [664] are constant.
+  warnings.warn("Features %s are constant." % constant_features_idx, UserWarning)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:111: RuntimeWarning: invalid value encountered in divide
+  f = msb / msw
+[R3_rel] fold 2: 1065 feats, 5331 rows {'rel_mean': 0.405, 'top1_agree': 0.294} | r300:0.826 r600:0.826 (969s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:110: UserWarning: Features [664] are constant.
+  warnings.warn("Features %s are constant." % constant_features_idx, UserWarning)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:111: RuntimeWarning: invalid value encountered in divide
+  f = msb / msw
+[R3_rel] fold 3: 1064 feats, 5331 rows {'rel_mean': 0.419, 'top1_agree': 0.302} | r300:0.818 r600:0.812 (1185s)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:110: UserWarning: Features [664] are constant.
+  warnings.warn("Features %s are constant." % constant_features_idx, UserWarning)
+C:\Users\aruhi\OneDrive\Desktop\ML_Project\.venv\lib\site-packages\sklearn\feature_selection\_univariate_selection.py:111: RuntimeWarning: invalid value encountered in divide
+  f = msb / msw
+[R3_rel] fold 4: 1067 feats, 5332 rows {'rel_mean': 0.416, 'top1_agree': 0.306} | r300:0.707 r600:0.725 (1773s)
+[R3_rel] rounds 300: plain 0.7753 trainmix 0.8333 uniform 0.7870
+[R3_rel] rounds 600: plain 0.7803 trainmix 0.8509 uniform 0.8007
