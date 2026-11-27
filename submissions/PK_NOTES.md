@@ -124,3 +124,9 @@ Pair specialists on top of pk07: nested +0.0000 (inner CV turned them off in 4 o
 | v6Tst + pk07 pseudo-labels | 0.8840 (vs 0.8749; may be slightly optimistic, since pk07 saw every fold) |
 Greedy over the bigger pool doesn't help: nested 0.8796 (with bag) and 0.8778 (with pseudo runs), because selection overfits.
 Submissions: `sub_pk08_v4ust_seedbag.csv` (bag alone) and `sub_pk08g_seedbag_graph.csv` (bag .6 + graph .4), both with Sinkhorn 0.5 and the 0.05 anchor.
+
+## pk09: 9-seed v4ust bag + full-data refits (`src/run_full_bag.sh`)
+Seeds 5–8 OOF: 0.8788 / 0.8772 / 0.8900 / 0.8785. Bag of 9: 0.8860 alone, 0.8874 with .6 bag + .4 graph (bag of 5: 0.8891; the gap is noise).
+`--full-only` refits on all 620 checked clips (test only; can't be scored offline): 97–98% top-1 agreement with the fold average per seed, 98.8% for the bag.
+`sub_pk09a_bag9_graph.csv` (fold average) changes 1.3% of top-1 vs pk08g; `sub_pk09b_bag9full_graph.csv` (full refits) changes 1.6%.
+Public-LB history: six-view models (final_top8, final_top13, v13 10-fold) score higher offline but lower publicly; four-view v4ust plus the graph holds up.
