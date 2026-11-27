@@ -4,8 +4,6 @@ logistic regression.  Classical ML only, n_jobs<=2, fixed seeds."""
 import os, sys
 import numpy as np, pandas as pd
 import scipy.sparse as sp
-from threadpoolctl import threadpool_limits
-threadpool_limits(2)
 from joblib import Parallel, delayed
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.mixture import GaussianMixture

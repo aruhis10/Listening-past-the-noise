@@ -6,8 +6,6 @@ import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "2")
 import numpy as np, pandas as pd
-from threadpoolctl import threadpool_limits
-threadpool_limits(2)
 from joblib import Parallel, delayed
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.mixture import GaussianMixture
