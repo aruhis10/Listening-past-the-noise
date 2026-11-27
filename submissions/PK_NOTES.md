@@ -111,3 +111,16 @@ Greedy blend over the 14-model pool (`EXTRA_MEMBERS=... src/fit_blend_members.py
 That is about +0.002 over the top8 stand-in. Full-data weights: v4ust 0.4, v09 graph 0.4, v4a7 0.2 (in-sample 0.8878).
 `sub_pk07_pool14_blend.csv` uses Sinkhorn 0.5 and the 0.05 anchor to final_top5. Top-1 changed vs final_top5: 6.0%.
 Pair specialists on top of pk07: nested +0.0000 (inner CV turned them off in 4 of 5 folds), so they are not used.
+
+## pk08: seed bag of v4ust, plus pseudo-labels from pk07 (tested)
+`src/run_bag_pseudo.sh` (adds `--fold-seed` to run.py so the outer folds stay at 42 while the model/FV seed changes).
+| Model (620-clip OOF, uniform MAP@3) | score |
+|---|---|
+| v4ust, seeds 42 / 1 / 2 / 3 / 4 | 0.8797 / 0.8838 / 0.8748 / 0.8749 / 0.8790 |
+| **seed bag of 5 (no weights fitted)** | **0.8871** |
+| bag .6 + v09 graph .4 (picked from 3 fixed mixes) | 0.8891 |
+| pk07 (nested, honest) / pk07 weights in-sample | 0.8795 / 0.8878 |
+| v4ust + pk07 pseudo-labels (p>=0.7, 781 test rows) | 0.8720 |
+| v6Tst + pk07 pseudo-labels | 0.8840 (vs 0.8749; may be slightly optimistic, since pk07 saw every fold) |
+Greedy over the bigger pool doesn't help: nested 0.8796 (with bag) and 0.8778 (with pseudo runs), because selection overfits.
+Submissions: `sub_pk08_v4ust_seedbag.csv` (bag alone) and `sub_pk08g_seedbag_graph.csv` (bag .6 + graph .4), both with Sinkhorn 0.5 and the 0.05 anchor.
